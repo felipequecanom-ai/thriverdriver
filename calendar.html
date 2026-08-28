@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThriverDriver — Doctor Calendar</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+/* MAIN */
+.main{flex:1;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto;padding:28px 36px 48px}
+.main::-webkit-scrollbar{width:4px}
+.main::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:4px}
+
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;gap:16px;flex-wrap:wrap}
+.page-title{font-size:20px;font-weight:700;color:var(--gray-900);margin-bottom:3px}
+.page-sub{font-size:12px;color:var(--gray-400)}
+.view-toggle{display:flex;align-items:center;gap:4px;background:var(--white);border:1px solid var(--gray-200);border-radius:10px;padding:3px;flex-shrink:0}
+.vt-btn{padding:9px 16px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;font-family:var(--font);color:var(--gray-700);border:none;background:none}
+.vt-btn.active{background:var(--gray-900);color:var(--white)}
+
+.sync-note{display:flex;align-items:center;gap:10px;background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:12px 16px;margin-bottom:22px;font-size:12px;color:var(--gray-500)}
+.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+.sync-note a{color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer;margin-left:auto;white-space:nowrap;font-size:12px}
+
+/* LIST VIEW */
+.view-panel{display:none}
+.view-panel.active{display:block}
+.list-section{margin-bottom:24px}
+.list-section-label{font-size:11px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px}
+.appt-list{display:flex;flex-direction:column;gap:8px}
+.appt-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:13px 16px;display:flex;align-items:center;gap:12px}
+.appt-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2D7D46,#1A5276);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--white);flex-shrink:0}
+.appt-info{flex:1;min-width:0}
+.appt-name{font-size:13px;font-weight:700;color:var(--gray-900)}
+.appt-dx{font-size:11px;color:var(--gray-400);margin-top:1px}
+.appt-when{font-size:12px;color:var(--gray-700);font-weight:500;text-align:right;white-space:nowrap}
+.appt-sub{font-size:11px;color:var(--gray-400);text-align:right;margin-top:1px}
+.appt-badge{font-size:9px;font-weight:700;padding:4px 8px;border-radius:10px;white-space:nowrap}
+.appt-badge.upcoming{background:var(--green-l);color:var(--green)}
+.appt-badge.pending{background:var(--yellow-l);color:var(--yellow)}
+.appt-badge.completed{background:var(--gray-100);color:var(--gray-500)}
+.appt-actions{display:flex;gap:6px;flex-shrink:0}
+.appt-btn{font-size:11px;padding:7px 12px;border:1px solid var(--gray-200);border-radius:7px;color:var(--gray-700);background:var(--white);cursor:pointer;white-space:nowrap}
+.appt-btn.primary{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+.empty-note{font-size:12px;color:var(--gray-400);padding:6px 2px}
+
+/* COMPACT VARIANT — used in the narrow day-detail panel */
+.appt-card.compact{flex-direction:column;align-items:stretch;gap:10px;padding:14px}
+.appt-card-top{display:flex;align-items:center;gap:10px}
+.appt-card-top .appt-info{flex:1;min-width:0}
+.appt-card-top .appt-badge{flex-shrink:0}
+.appt-card.compact .appt-meta-row{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--gray-400)}
+.appt-card.compact .appt-actions{width:100%}
+.appt-card.compact .appt-btn{flex:1;text-align:center}
+
+/* CALENDAR VIEW */
+.cal-wrap{display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap}
+.cal-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r16);padding:20px;flex:1;min-width:340px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-month{font-size:15px;font-weight:700;color:var(--gray-900)}
+.cal-nav{display:flex;gap:6px}
+.cal-nav-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--gray-200);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--gray-500);cursor:pointer}
+.cal-nav-btn:hover{border-color:var(--gray-400)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-day-label{font-size:10px;font-weight:700;text-align:center;color:var(--gray-400);padding:4px 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:9px;font-size:13px;color:var(--gray-900);cursor:pointer;transition:all .12s;border:1.5px solid transparent;position:relative}
+.cal-day:hover{background:var(--gray-50);border-color:var(--gray-200)}
+.cal-day.empty{cursor:default;visibility:hidden}
+.cal-day.today{font-weight:700;border-color:var(--gray-300)}
+.cal-day.selected{background:var(--gray-900);color:var(--white);border-color:var(--gray-900);font-weight:600}
+.cal-dots{display:flex;gap:2px}
+.cal-dot{width:5px;height:5px;border-radius:50%}
+.cal-dot.upcoming{background:var(--green)}
+.cal-dot.completed{background:var(--gray-300)}
+.cal-day.selected .cal-dot.completed{background:rgba(255,255,255,.5)}
+
+.day-panel{width:300px;background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r16);padding:20px;flex-shrink:0}
+.dp-date{font-size:14px;font-weight:700;color:var(--gray-900);margin-bottom:2px}
+.dp-sub{font-size:11px;color:var(--gray-400);margin-bottom:14px}
+.pending-card{background:var(--yellow-l);border:1px solid #FFE082;border-radius:var(--r12);padding:14px;margin-top:20px}
+.pending-title{font-size:12px;font-weight:700;color:var(--gray-900);margin-bottom:8px}
+.pending-item{font-size:12px;color:var(--gray-700);line-height:1.6;padding:4px 0}
+
+@media (max-width:1000px){
+  .cal-wrap{flex-direction:column}
+  .day-panel{width:100%}
+}
+@media (max-width:768px){
+  .nav{padding:0 16px;gap:14px}
+  .nav-link{display:none}
+  .sidenav{display:none}
+  .main{padding:18px 16px 40px}
+  .page-head{flex-direction:column;align-items:flex-start}
+  .appt-card{flex-wrap:wrap}
+  .appt-actions{width:100%}
+  .appt-btn{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="logo" href="index.html">Thriver<em>Driver</em></a>
+  <a class="nav-link" href="trials.html">Find trials</a>
+  <a class="nav-link" href="tracker.html">My trials</a>
+  <a class="nav-link on" href="doctor.html">Doctor portal</a>
+  <a class="nav-btn" href="index.html">Sign out</a>
+  <a class="nav-btn primary" href="doctor.html">Back to patients</a>
+</nav>
+
+<div class="body-layout">
+  <!-- SIDENAV -->
+  <div class="sidenav">
+    <div class="sidenav-list">
+      <div class="sn-search">
+        <div style="font-size:18px;color:var(--gray-mid)">🔍</div>
+        <div class="sn-label">Search</div>
+      </div>
+      <a class="sn-item" href="doctor.html"><div class="sn-icon">🧑‍⚕️</div><div class="sn-label">Patients</div></a>
+      <a class="sn-item on" href="calendar.html"><div class="sn-icon">📅</div><div class="sn-label">Calendar</div></a>
+      <a class="sn-item" href="#"><div class="sn-icon">💬</div><div class="sn-label">Messages</div></a>
+      <a class="sn-item" href="#"><div class="sn-icon">⚙️</div><div class="sn-label">Settings</div></a>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Consultation calendar</div>
+        <div class="page-sub">All calls scheduled with your patients — Dr. Elena Reyes</div>
+      </div>
+      <div class="view-toggle">
+        <button class="vt-btn active" data-view="list" onclick="setView('list',this)">List view</button>
+        <button class="vt-btn" data-view="calendar" onclick="setView('calendar',this)">Calendar view</button>
+      </div>
+    </div>
+
+    <div class="sync-note">
+      <div class="sync-dot"></div>
+      <span>Scheduling runs through Calendly. This calendar shows the calls currently on your queue.</span>
+      <a href="https://calendly.com/felipe-quecano-naur/thriver-driver-specialist-call" target="_blank" rel="noopener">Open Calendly →</a>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div class="view-panel active" id="listView"></div>
+
+    <!-- CALENDAR VIEW -->
+    <div class="view-panel" id="calendarView">
+      <div class="cal-wrap">
+        <div class="cal-card">
+          <div class="cal-header">
+            <div class="cal-month" id="calMonthLabel"></div>
+            <div class="cal-nav">
+              <div class="cal-nav-btn" onclick="shiftMonth(-1)">‹</div>
+              <div class="cal-nav-btn" onclick="shiftMonth(1)">›</div>
+            </div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="day-panel">
+          <div class="dp-date" id="dpDate"></div>
+          <div class="dp-sub">Consultations on this day</div>
+          <div class="appt-list" id="dpList"></div>
+          <div class="pending-card" id="pendingCard" style="display:none">
+            <div class="pending-title">⏳ Awaiting confirmation</div>
+            <div id="pendingList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ── APPOINTMENT DATA ─────────────────────────────────────────────────────
+// Mirrors the patient queue in doctor.html. "Today" in this prototype's
+// timeline is July 17, 2026 (matches the match-summary PDF timestamp on
+// the patient results screen).
+const TODAY = new Date(2026, 6, 17);
+
+const APPTS = [
+  {id:'sarah',   name:'Sarah Martinez',   initials:'SM', dx:'DLBCL',                    status:'upcoming',  date:'2026-07-17', time:'9:00 AM',  duration:'30 min', platform:'Zoom'},
+  {id:'aisha',   name:'Aisha Patel',      initials:'AP', dx:'Triple-Negative Breast Cancer', status:'upcoming', date:'2026-07-17', time:'4:30 PM', duration:'30 min', platform:'Zoom'},
+  {id:'robert',  name:'Robert Chen',      initials:'RC', dx:'NSCLC',                    status:'upcoming',  date:'2026-07-18', time:'2:00 PM',  duration:'30 min', platform:'Google Meet'},
+  {id:'carlos',  name:'Carlos Fernandez', initials:'CF', dx:'Metastatic Prostate Cancer', status:'upcoming', date:'2026-07-31', time:'11:00 AM', duration:'30 min', platform:'Zoom'},
+  {id:'maria',   name:'Maria Gonzalez',   initials:'MG', dx:'Multiple Myeloma',         status:'completed', date:'2026-07-10', time:'10:00 AM', duration:'30 min', platform:'Zoom'},
+  {id:'linda',   name:'Linda Osei',       initials:'LO', dx:'Colorectal Cancer',        status:'completed', date:'2026-07-15', time:'1:00 PM',  duration:'30 min', platform:'Zoom'},
+  {id:'james',   name:'James Okafor',     initials:'JO', dx:'Acute Myeloid Leukemia (AML)', status:'pending', date:null, requested:'Jul 26, 2026'},
+  {id:'david',   name:'David Kim',        initials:'DK', dx:'Metastatic Melanoma',      status:'pending', date:null, requested:'Jul 27, 2026'}
+];
+
+function fmtDateLong(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric', year:'numeric'});
+}
+function fmtDateShort(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('en-US', {month:'short', day:'numeric'});
+}
+function isSameDate(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+
+// ── VIEW TOGGLE ──────────────────────────────────────────────────────────
+function setView(view, el){
+  document.querySelectorAll('.vt-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('listView').classList.toggle('active', view==='list');
+  document.getElementById('calendarView').classList.toggle('active', view==='calendar');
+}
+
+// ── LIST VIEW ────────────────────────────────────────────────────────────
+function apptCard(a, compact){
+  const badge = a.status==='upcoming' ? '<span class="appt-badge upcoming">● Upcoming</span>'
+    : a.status==='pending' ? '<span class="appt-badge pending">● Pending</span>'
+    : '<span class="appt-badge completed">✓ Completed</span>';
+  const whenLine = a.date ? fmtDateShort(a.date) + ' · ' + a.time : 'Requested ' + a.requested;
+  const subLine = a.date ? a.duration + ' · ' + a.platform : 'No slot confirmed yet';
+  const actions = a.status==='completed'
+    ? `<button class="appt-btn" onclick="viewPatient('${a.id}')">View profile</button>`
+    : `<button class="appt-btn" onclick="viewPatient('${a.id}')">View profile</button><button class="appt-btn primary" onclick="joinOrConfirm('${a.id}','${a.status}')">${a.status==='upcoming'?'Join call':'Confirm slot'}</button>`;
+
+  if(compact){
+    return `
+      <div class="appt-card compact">
+        <div class="appt-card-top">
+          <div class="appt-av">${a.initials}</div>
+          <div class="appt-info">
+            <div class="appt-name">${a.name}</div>
+            <div class="appt-dx">${a.dx}</div>
+          </div>
+          ${badge}
+        </div>
+        <div class="appt-meta-row"><span>${whenLine}</span><span>${subLine}</span></div>
+        <div class="appt-actions">${actions}</div>
+      </div>`;
+  }
+
+  return `
+    <div class="appt-card">
+      <div class="appt-av">${a.initials}</div>
+      <div class="appt-info">
+        <div class="appt-name">${a.name}</div>
+        <div class="appt-dx">${a.dx}</div>
+      </div>
+      ${badge}
+      <div>
+        <div class="appt-when">${whenLine}</div>
+        <div class="appt-sub">${subLine}</div>
+      </div>
+      <div class="appt-actions">${actions}</div>
+    </div>`;
+}
+
+function renderListView(){
+  const isToday = a => a.date && isSameDate(new Date(a.date+'T00:00:00'), TODAY);
+  const today = APPTS.filter(a => isToday(a));
+  const upcoming = APPTS.filter(a => a.status==='upcoming' && a.date && !isToday(a) && new Date(a.date+'T00:00:00') > TODAY)
+    .sort((x,y)=> new Date(x.date) - new Date(y.date));
+  const pending = APPTS.filter(a => a.status==='pending');
+  const completed = APPTS.filter(a => a.status==='completed')
+    .sort((x,y)=> new Date(y.date) - new Date(x.date));
+
+  const section = (label, list, emptyMsg) => `
+    <div class="list-section">
+      <div class="list-section-label">${label}</div>
+      <div class="appt-list">${list.length ? list.map(a => apptCard(a, false)).join('') : `<div class="empty-note">${emptyMsg}</div>`}</div>
+    </div>`;
+
+  document.getElementById('listView').innerHTML =
+    section('Today', today, 'No consultations scheduled today.') +
+    section('Upcoming', upcoming, 'No upcoming consultations.') +
+    section('Pending confirmation', pending, 'No pending requests.') +
+    section('Completed', completed, 'No completed consultations yet.');
+}
+
+function viewPatient(id){ window.location.href = 'doctor.html?patient=' + id; }
+function joinOrConfirm(id, status){
+  if(status==='upcoming'){ alert('In the full product: this launches the video call room for this patient.'); }
+  else { alert('In the full product: this confirms the requested time slot with the patient via Calendly.'); }
+}
+
+// ── CALENDAR VIEW ────────────────────────────────────────────────────────
+let calMonth = TODAY.getMonth();
+let calYear = TODAY.getFullYear();
+let selectedDate = new Date(TODAY);
+
+function apptsOnDate(d){
+  return APPTS.filter(a => a.date && isSameDate(new Date(a.date+'T00:00:00'), d));
+}
+
+function shiftMonth(delta){
+  calMonth += delta;
+  if(calMonth < 0){ calMonth = 11; calYear--; }
+  if(calMonth > 11){ calMonth = 0; calYear++; }
+  renderCalendarGrid();
+}
+
+function renderCalendarGrid(){
+  const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'});
+  document.getElementById('calMonthLabel').textContent = monthLabel;
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+
+  let html = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-day-label">${d}</div>`).join('');
+  for(let i=0;i<firstDay;i++) html += '<div class="cal-day empty"></div>';
+
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(calYear, calMonth, day);
+    const dayAppts = apptsOnDate(d);
+    const isToday = isSameDate(d, TODAY);
+    const isSelected = isSameDate(d, selectedDate);
+    const dots = dayAppts.length
+      ? `<div class="cal-dots">${dayAppts.map(a=>`<span class="cal-dot ${a.status}"></span>`).join('')}</div>`
+      : '';
+    html += `<div class="cal-day${isToday?' today':''}${isSelected?' selected':''}" onclick="selectDate(${calYear},${calMonth},${day})">${day}${dots}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = html;
+}
+
+function selectDate(y,m,d){
+  selectedDate = new Date(y,m,d);
+  renderCalendarGrid();
+  renderDayPanel();
+}
+
+function renderDayPanel(){
+  document.getElementById('dpDate').textContent = selectedDate.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+  const dayAppts = apptsOnDate(selectedDate);
+  document.getElementById('dpList').innerHTML = dayAppts.length
+    ? dayAppts.map(a => apptCard(a, true)).join('')
+    : '<div class="empty-note">No consultations scheduled this day.</div>';
+
+  const pending = APPTS.filter(a => a.status==='pending');
+  const pendingCard = document.getElementById('pendingCard');
+  if(pending.length){
+    pendingCard.style.display = 'block';
+    document.getElementById('pendingList').innerHTML = pending.map(a =>
+      `<div class="pending-item">${a.name} — requested ${a.requested}</div>`).join('');
+  } else {
+    pendingCard.style.display = 'none';
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+renderListView();
+renderCalendarGrid();
+renderDayPanel();
+</script>
+</body>
+</html>

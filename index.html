@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThriverDriver — Prototype v0.1</title>
+<link rel="stylesheet" href="css/tokens.css">
+<style>
+/*
+ * This page's nav (52px, tighter padding/gap) and single-page "screen"
+ * layout are intentionally different from the other 5 pages' shared
+ * app-shell — index.html is the sign-up/intake flow, not the app shell —
+ * so it links only css/tokens.css, not css/components.css. Its own
+ * .nav/.screen rules below stay local for that reason.
+ */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--gray-900);font-size:14px}
+
+/* ── SCREENS ── */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+/* #s-intake needs a DEFINITE height (not just min-height) so its flex:1
+   intake-layout gets a resolvable size — otherwise chat messages growing
+   past one screen push the whole page taller instead of scrolling
+   internally, and the right-hand match panel scrolls out of view. */
+#s-intake.active{height:100vh}
+
+/* ── NAV ── */
+.nav{height:52px;background:var(--white);border-bottom:1px solid var(--gray-100);display:flex;align-items:center;padding:0 32px;gap:24px;flex-shrink:0}
+.logo{font-size:15px;font-weight:700;color:var(--gray-900);letter-spacing:-.02em;margin-right:auto;cursor:pointer}
+.logo em{font-style:normal;font-weight:400;color:var(--gray-400)}
+.nav-link{font-size:13px;color:var(--gray-500);cursor:pointer}
+.nav-btn-internal{font-size:13px;font-weight:500;padding:8px 16px;border-radius:var(--r8);border:1px solid var(--gray-200);background:var(--white);color:var(--gray-700);cursor:pointer;font-family:var(--font);transition:all .15s}
+.nav-btn-internal:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.nav-step{font-size:12px;color:var(--gray-400)}
+.nav-step span{color:var(--gray-900);font-weight:500}
+
+/* ── BUTTONS ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:var(--r12);font-size:14px;font-weight:500;font-family:var(--font);cursor:pointer;border:none;transition:all .15s}
+.btn-primary{background:var(--gray-900);color:var(--white)}
+.btn-primary:hover{opacity:.88}
+.btn-outline{background:var(--white);color:var(--gray-700);border:1.5px solid var(--gray-200)}
+.btn-outline:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.btn-green{background:var(--green);color:var(--white)}
+.btn-green:hover{opacity:.9}
+.btn-sm{padding:8px 18px;width:auto;border-radius:var(--r8);font-size:13px}
+
+/* ── FORM ELEMENTS ── */
+.input-wrap{margin-bottom:12px}
+.input-label{font-size:12px;font-weight:500;color:var(--gray-700);margin-bottom:5px;display:block}
+.input{width:100%;padding:11px 14px;border:1.5px solid var(--gray-200);border-radius:var(--r8);font-size:14px;font-family:var(--font);color:var(--gray-900);outline:none;transition:border-color .15s;background:var(--white)}
+.input:focus{border-color:var(--gray-700)}
+
+/* ══════════════════════════════════
+   SCREEN 1 — SIGN UP
+══════════════════════════════════ */
+#s-signup{background:var(--bg)}
+.auth-layout{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:calc(100vh - 52px)}
+.auth-left{background:var(--gray-900);padding:64px 56px;display:flex;flex-direction:column;justify-content:space-between}
+.auth-left-title{font-size:36px;font-weight:600;color:var(--white);line-height:1.2;letter-spacing:-.02em;margin-bottom:16px}
+.auth-left-sub{font-size:15px;color:rgba(255,255,255,.55);line-height:1.6;max-width:380px}
+.auth-features{display:flex;flex-direction:column;gap:14px;margin-top:40px}
+.auth-feat{display:flex;align-items:flex-start;gap:12px}
+.af-dot{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px}
+.af-text{font-size:13px;color:rgba(255,255,255,.6);line-height:1.5}
+.auth-disc{font-size:11px;color:rgba(255,255,255,.3);line-height:1.5;margin-top:auto;padding-top:40px}
+
+.auth-right{padding:56px;display:flex;align-items:flex-start;justify-content:center}
+.auth-form{width:100%;max-width:400px}
+.auth-form-title{font-size:24px;font-weight:600;color:var(--gray-900);margin-bottom:6px;letter-spacing:-.02em}
+.auth-form-sub{font-size:13px;color:var(--gray-500);margin-bottom:28px}
+.social-btns{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.social-btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:11px;border:1.5px solid var(--gray-200);border-radius:var(--r8);font-size:14px;font-weight:500;color:var(--gray-700);cursor:pointer;background:var(--white);transition:all .15s}
+.social-btn:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.social-icon{width:18px;height:18px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.or-divider{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.or-line{flex:1;height:1px;background:var(--gray-200)}
+.or-text{font-size:12px;color:var(--gray-400)}
+.auth-link{font-size:13px;color:var(--gray-500);text-align:center;margin-top:16px}
+.auth-link a{color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer}
+
+/* ══════════════════════════════════
+   SCREEN 2 — INTAKE CHAT
+══════════════════════════════════ */
+#s-intake{background:var(--white)}
+.intake-progress-track{height:3px;background:var(--gray-100);overflow:hidden;flex-shrink:0}
+.intake-progress-fill{height:100%;background:var(--green);width:0%;transition:width .4s}
+.intake-layout{display:grid;grid-template-columns:1fr 380px;flex:1;overflow:hidden;min-height:calc(100vh - 55px)}
+.chat-panel{display:flex;flex-direction:column;border-right:1px solid var(--gray-100);overflow:hidden;min-height:0}
+
+/* LANDING HERO — shown before the conversation starts, LLM-style */
+.chat-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:40px 24px;min-height:0}
+.chat-panel:not(.is-landing) .chat-hero{display:none}
+.chat-panel.is-landing .messages,.chat-panel.is-landing .qr-area{display:none}
+.hero-mark{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#2D7D46,#1A5276);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:var(--white);margin-bottom:6px}
+.hero-title{font-size:22px;font-weight:700;color:var(--gray-900);letter-spacing:-.01em;margin:0}
+.hero-sub{font-size:13.5px;color:var(--gray-500);max-width:380px;line-height:1.55;margin:0}
+.hero-actions{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center;max-width:520px}
+.hero-card{display:flex;flex-direction:column;align-items:center;gap:8px;width:220px;padding:18px 14px;border:1.5px solid var(--gray-200);border-radius:var(--r16);background:var(--white);cursor:pointer;transition:all .15s;font-family:var(--font)}
+.hero-card:hover{border-color:var(--gray-400);background:var(--gray-50)}
+.hero-card-icon{font-size:20px}
+.hero-card-label{font-size:12.5px;font-weight:500;color:var(--gray-700);line-height:1.4}
+
+.messages{flex:1;overflow-y:auto;padding:24px 24px 8px;display:flex;flex-direction:column;gap:20px;min-height:0}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:3px}
+
+.msg-row{display:flex}
+.msg-row.user{justify-content:flex-end}
+.bubble{font-size:14.5px;line-height:1.65;color:var(--gray-900)}
+.bubble.doc{background:none;padding:0;max-width:640px}
+.bubble.usr{background:var(--gray-100);border-radius:18px;padding:10px 16px;max-width:75%}
+.bubble strong{font-weight:600}
+.bubble .why{margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);font-size:11px;color:var(--gray-400);line-height:1.4}
+
+.qr-area{padding:0 24px 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;flex-shrink:0}
+.qr{padding:7px 14px;border:1px solid var(--gray-200);border-radius:20px;font-size:12.5px;color:var(--gray-700);cursor:pointer;background:var(--white);transition:all .12s}
+.qr:hover{border-color:var(--gray-700)}
+.qr.sel{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+
+/* COMPOSER — pill-shaped, LLM-style input bar */
+.composer-wrap{padding:12px 24px 18px;flex-shrink:0}
+.composer{display:flex;align-items:flex-end;gap:6px;border:1.5px solid var(--gray-200);border-radius:26px;padding:7px 7px 7px 16px;background:var(--white);transition:border-color .15s;max-width:720px;margin:0 auto;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+.composer:focus-within{border-color:var(--gray-500)}
+.composer-icon-btn{width:32px;height:32px;border-radius:50%;border:none;background:var(--gray-50);color:var(--gray-500);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .12s;font-family:var(--font)}
+.composer-icon-btn:hover{background:var(--gray-100)}
+#chatInput{flex:1;border:none;outline:none;resize:none;font-size:14px;font-family:var(--font);color:var(--gray-900);background:transparent;min-height:22px;max-height:80px;line-height:1.5;padding:5px 0}
+#chatInput::placeholder{color:var(--gray-400)}
+.composer-send{width:32px;height:32px;border-radius:50%;background:var(--gray-900);color:var(--white);border:none;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.composer-send:disabled{opacity:.3;cursor:not-allowed}
+.chat-disc{font-size:10px;color:var(--gray-400);text-align:center;margin-top:10px;max-width:720px;margin-left:auto;margin-right:auto}
+
+/* PREVIEW PANEL */
+.preview-panel{background:var(--gray-50);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.pp-header{padding:16px 18px 12px;border-bottom:1px solid var(--gray-100);background:var(--white);flex-shrink:0}
+.pp-title{font-size:14px;font-weight:600;color:var(--gray-900);margin-bottom:2px}
+.pp-sub{font-size:11px;color:var(--gray-400)}
+.pp-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;text-align:center;gap:10px}
+.pp-icon{font-size:40px;color:var(--gray-300);margin-bottom:4px}
+.pp-empty-title{font-size:14px;font-weight:500;color:var(--gray-500)}
+.pp-empty-sub{font-size:12px;color:var(--gray-400);line-height:1.5;max-width:220px}
+.match-counter{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:0}
+.mc-n{font-size:56px;font-weight:700;color:var(--gray-900);letter-spacing:-.04em;line-height:1}
+.mc-label{font-size:13px;color:var(--gray-500)}
+.mc-buckets{display:flex;gap:8px;margin-top:4px}
+.mc-bucket{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600}
+.mc-bucket.g{background:var(--green-l);color:var(--green)}
+.mc-bucket.y{background:var(--yellow-l);color:var(--yellow)}
+.mc-bucket.gr{background:var(--gray-100);color:var(--gray-400)}
+.mc-note{font-size:11px;color:var(--gray-400);margin-top:8px;line-height:1.4;max-width:200px}
+.pp-cta-area{padding:0 18px 18px;display:none;flex:1;flex-direction:column;justify-content:center;min-height:0}
+.pp-cta-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:16px}
+.pp-cta-title{font-size:13px;font-weight:600;color:var(--gray-900);margin-bottom:4px}
+.pp-cta-sub{font-size:11px;color:var(--gray-400);line-height:1.4;margin-bottom:12px}
+.typing-row{display:flex;gap:4px;align-items:center;padding:6px 0}
+.typing-row span{width:6px;height:6px;border-radius:50%;background:var(--gray-300);animation:bounce .9s infinite}
+.typing-row span:nth-child(2){animation-delay:.15s}
+.typing-row span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+.typing-bubble{display:none}
+.typing-bubble.show{display:block}
+
+/* ══════════════════════════════════
+   SCREEN 3 — RESULTS
+══════════════════════════════════ */
+#s-results{background:var(--bg)}
+.results-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:48px 24px}
+.results-card{background:var(--white);border:1px solid var(--gray-100);border-radius:20px;width:100%;max-width:680px;overflow:hidden}
+.rc-top{padding:40px;text-align:center;border-bottom:1px solid var(--gray-100)}
+.rc-eye{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:16px}
+.rc-big-num{font-size:80px;font-weight:700;color:var(--gray-900);letter-spacing:-.06em;line-height:1;margin-bottom:10px}
+.rc-label{font-size:20px;font-weight:500;color:var(--gray-700);margin-bottom:6px}
+.rc-sub{font-size:14px;color:var(--gray-400);line-height:1.5;max-width:400px;margin:0 auto}
+.rc-buckets{display:flex;gap:10px;justify-content:center;margin-top:20px}
+.rc-bucket{padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600}
+.rc-bucket.g{background:var(--green-l);color:var(--green)}
+.rc-bucket.y{background:var(--yellow-l);color:var(--yellow)}
+.rc-bucket.gr{background:var(--gray-100);color:var(--gray-400)}
+
+.rc-body{padding:32px 40px}
+.rc-unlock-title{font-size:16px;font-weight:600;color:var(--gray-900);margin-bottom:6px}
+.rc-unlock-sub{font-size:13px;color:var(--gray-500);line-height:1.5;margin-bottom:20px}
+.pdf-preview{border:1px solid var(--gray-200);border-radius:var(--r12);overflow:hidden;margin-bottom:20px}
+.pdf-header{background:var(--gray-900);padding:12px 16px;display:flex;align-items:center;gap:10px}
+.pdf-icon{font-size:18px}
+.pdf-name{font-size:13px;font-weight:500;color:var(--white)}
+.pdf-size{font-size:11px;color:rgba(255,255,255,.45);margin-left:auto}
+.pdf-body{padding:16px;background:var(--gray-50)}
+.pdf-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--gray-200);font-size:12px}
+.pdf-row:last-child{border-bottom:none}
+.pdf-key{color:var(--gray-500)}
+.pdf-val{color:var(--gray-900);font-weight:500}
+.pdf-blur{filter:blur(5px);user-select:none}
+.pdf-cta-row{display:flex;gap:10px;margin-bottom:16px}
+.divider{height:1px;background:var(--gray-100);margin:20px 0}
+.rc-next-title{font-size:14px;font-weight:600;color:var(--gray-900);margin-bottom:6px}
+.rc-next-sub{font-size:12px;color:var(--gray-500);line-height:1.5;margin-bottom:14px}
+.rc-disc{font-size:11px;color:var(--gray-400);line-height:1.5;margin-top:16px}
+
+/* ══════════════════════════════════
+   SCREEN 4 — BOOKING
+══════════════════════════════════ */
+#s-booking{background:var(--bg)}
+.booking-wrap{flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 24px}
+.booking-card{background:var(--white);border:1px solid var(--gray-100);border-radius:20px;width:100%;max-width:1040px;overflow:hidden;min-height:700px}
+.booking-layout{display:grid;grid-template-columns:280px 1fr;min-height:700px}
+.calendly-wrapper{width:100%;overflow:hidden}
+.booking-left{padding:28px 24px;border-right:1px solid var(--gray-100);background:var(--gray-50)}
+.doc-profile{text-align:center;padding-bottom:20px;border-bottom:1px solid var(--gray-200);margin-bottom:20px}
+.dp-av{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#2D7D46,#1A5276);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--white);margin:0 auto 12px}
+.dp-name{font-size:15px;font-weight:600;color:var(--gray-900);margin-bottom:3px}
+.dp-role{font-size:12px;color:var(--gray-500);margin-bottom:2px}
+.dp-org{font-size:11px;color:var(--gray-400)}
+.booking-info-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:10px}
+.bi-icon{font-size:14px;flex-shrink:0;margin-top:1px;color:var(--gray-400)}
+.bi-text{font-size:12px;color:var(--gray-600);line-height:1.4}
+.booking-why{margin-top:16px;padding-top:16px;border-top:1px solid var(--gray-200)}
+.bw-title{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gray-400);margin-bottom:8px}
+.bw-item{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--gray-600);margin-bottom:6px;line-height:1.4}
+.bw-check{color:var(--green);flex-shrink:0;font-weight:600}
+
+.booking-right{padding:28px}
+.br-title{font-size:17px;font-weight:600;color:var(--gray-900);margin-bottom:4px;letter-spacing:-.01em}
+.br-sub{font-size:13px;color:var(--gray-400);margin-bottom:24px}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-month{font-size:14px;font-weight:600;color:var(--gray-900)}
+.cal-nav{display:flex;gap:4px}
+.cal-nav-btn{width:28px;height:28px;border-radius:7px;border:1px solid var(--gray-200);background:var(--white);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--gray-500);cursor:pointer}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:20px}
+.cal-day-label{font-size:10px;font-weight:600;text-align:center;color:var(--gray-400);padding:4px 0;letter-spacing:.04em;text-transform:uppercase}
+.cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:13px;color:var(--gray-900);cursor:pointer;transition:all .12s;border:1.5px solid transparent}
+.cal-day:hover{background:var(--gray-50);border-color:var(--gray-200)}
+.cal-day.available{background:var(--green-l);color:var(--green);font-weight:500}
+.cal-day.available:hover{background:#C8E6C9;border-color:var(--green-mid)}
+.cal-day.selected{background:var(--gray-900);color:var(--white);border-color:var(--gray-900);font-weight:600}
+.cal-day.disabled{color:var(--gray-300);cursor:not-allowed}
+.cal-day.today{font-weight:700}
+
+.time-section{border-top:1px solid var(--gray-100);padding-top:18px}
+.ts-title{font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:10px}
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:18px}
+.time-slot{padding:8px 6px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:12px;text-align:center;color:var(--gray-700);cursor:pointer;transition:all .12s;background:var(--white)}
+.time-slot:hover{border-color:var(--gray-400)}
+.time-slot.sel{background:var(--gray-900);color:var(--white);border-color:var(--gray-900);font-weight:500}
+.time-slot.full{color:var(--gray-300);cursor:not-allowed;border-color:var(--gray-100)}
+
+.confirm-box{background:var(--gray-50);border:1px solid var(--gray-100);border-radius:var(--r12);padding:14px 16px;margin-bottom:14px;display:none}
+.confirm-box.show{display:block}
+.cb-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+.cb-label{color:var(--gray-500)}
+.cb-val{color:var(--gray-900);font-weight:500}
+
+/* ══════════════════════════════════
+   SCREEN 5 — CONFIRMATION
+══════════════════════════════════ */
+#s-confirm{background:var(--bg)}
+.confirm-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:48px 24px;text-align:center}
+.confirm-icon{width:72px;height:72px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 20px}
+.confirm-title{font-size:26px;font-weight:600;color:var(--gray-900);margin-bottom:8px;letter-spacing:-.02em}
+.confirm-sub{font-size:15px;color:var(--gray-500);line-height:1.6;max-width:440px;margin:0 auto 28px}
+.confirm-details{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r16);padding:20px 24px;max-width:420px;width:100%;margin:0 auto 24px;text-align:left}
+.cd-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--gray-100);font-size:13px}
+.cd-row:last-child{border-bottom:none}
+.cd-icon{font-size:16px;color:var(--gray-400);flex-shrink:0;width:20px;text-align:center}
+.cd-val{color:var(--gray-700)}
+.cd-val strong{color:var(--gray-900);font-weight:600}
+.confirm-actions{display:flex;gap:10px;max-width:420px;width:100%}
+.confirm-disc{font-size:11px;color:var(--gray-400);line-height:1.5;max-width:400px;margin:16px auto 0}
+
+/* ── LOADING OVERLAY ── */
+.overlay{position:fixed;inset:0;background:rgba(255,255,255,.9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:100}
+.overlay.show{display:flex}
+.spinner{width:32px;height:32px;border:3px solid var(--gray-200);border-top-color:var(--gray-700);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.overlay-text{font-size:13px;color:var(--gray-500)}
+
+/* ══════════════════════════════════
+   MOBILE RESPONSIVE — max 768px
+══════════════════════════════════ */
+@media (max-width: 768px) {
+
+  /* NAV */
+  .nav{padding:0 16px;gap:12px;height:48px}
+  .logo{font-size:14px}
+  .nav-link{display:none}
+  .nav-step{font-size:11px}
+
+  /* SCREEN 1 — SIGNUP */
+  .auth-layout{
+    display:flex;flex-direction:column;
+    min-height:calc(100vh - 48px);
+  }
+  .auth-left{
+    padding:28px 20px 24px;
+    min-height:auto;
+  }
+  .auth-left-title{font-size:24px;margin-bottom:10px}
+  .auth-left-sub{font-size:13px;max-width:100%}
+  .auth-features{margin-top:20px;gap:10px}
+  .af-text{font-size:12px}
+  .auth-disc{padding-top:20px;font-size:10px}
+  .auth-right{
+    padding:24px 20px 32px;
+    align-items:flex-start;
+  }
+  .auth-form{max-width:100%}
+  .auth-form-title{font-size:20px}
+  .social-btn{font-size:13px;padding:10px}
+
+  /* SCREEN 2 — INTAKE */
+  .intake-layout{
+    display:flex;
+    flex-direction:column;
+    min-height:calc(100vh - 48px);
+    overflow:visible;
+  }
+  /* On mobile: hide preview panel, show only chat */
+  .preview-panel{display:none}
+  .chat-panel{
+    border-right:none;
+    flex:1;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+    height:calc(100vh - 48px);
+  }
+  .chat-hero{padding:28px 20px;gap:10px}
+  .hero-mark{width:44px;height:44px;font-size:14px}
+  .hero-title{font-size:19px}
+  .hero-sub{font-size:12.5px}
+  .hero-card{width:150px;padding:14px 10px}
+  .messages{padding:16px 16px 6px;gap:16px;flex:1;overflow-y:auto}
+  .bubble{font-size:13.5px}
+  .bubble.usr{padding:9px 14px;max-width:88%}
+  .qr-area{padding:0 14px 10px;gap:5px}
+  .qr{font-size:11px;padding:5px 10px}
+  .composer-wrap{padding:8px 14px 12px}
+  .chat-disc{font-size:9px}
+  /* Extra bottom space so mobile match bar doesn't overlap the composer */
+  #s-intake .composer-wrap{padding-bottom:64px}
+
+  /* Mobile match counter — show as top bar instead */
+  .intake-layout .pp-cta-area{
+    display:none !important;
+  }
+
+  /* SCREEN 3 — RESULTS */
+  .results-wrap{padding:16px 12px 32px}
+  .results-card{border-radius:14px}
+  .rc-top{padding:24px 20px}
+  .rc-big-num{font-size:60px}
+  .rc-label{font-size:16px}
+  .rc-sub{font-size:13px}
+  .rc-buckets{flex-wrap:wrap;gap:7px}
+  .rc-bucket{font-size:12px;padding:6px 14px}
+  .rc-body{padding:20px}
+  .rc-unlock-title{font-size:15px}
+  .pdf-name{font-size:11px}
+  .pdf-cta-row{flex-direction:column;gap:8px}
+  .pdf-cta-row .btn-sm{width:100%;text-align:center;justify-content:center}
+
+  /* SCREEN 4 — BOOKING */
+  .booking-wrap{padding:16px 12px 32px}
+  .booking-card{border-radius:14px;min-height:auto}
+  .booking-layout{
+    display:flex;
+    flex-direction:column;
+    min-height:auto;
+  }
+  .booking-left{
+    border-right:none;
+    border-bottom:1px solid var(--gray-100);
+    padding:20px 16px;
+  }
+  .dp-av{width:48px;height:48px;font-size:16px}
+  .dp-name{font-size:14px}
+  .booking-right{
+    padding:0;
+    overflow:hidden;
+    border-radius:0 0 14px 14px;
+  }
+  #calendlyFrame{
+    min-height:580px;
+    height:580px;
+  }
+
+  /* SCREEN 5 — CONFIRM */
+  .confirm-wrap{padding:32px 16px}
+  .confirm-title{font-size:22px}
+  .confirm-sub{font-size:14px}
+  .confirm-details{padding:16px}
+  .confirm-actions{flex-direction:column}
+  .confirm-actions .btn{width:100%}
+
+  /* INTAKE — mobile match banner at bottom */
+  .mobile-match-bar{
+    display:flex !important;
+  }
+}
+
+/* Mobile match bar — only visible on mobile during intake */
+.mobile-match-bar{
+  display:none;
+  position:fixed;
+  bottom:0;left:0;right:0;
+  background:var(--white);
+  border-top:1px solid var(--gray-100);
+  padding:8px 16px;
+  align-items:center;
+  justify-content:space-between;
+  z-index:50;
+  box-shadow:0 -2px 12px rgba(0,0,0,.06);
+}
+.mmb-left{display:flex;align-items:center;gap:8px}
+.mmb-num{font-size:18px;font-weight:700;color:var(--gray-900);letter-spacing:-.02em}
+.mmb-label{font-size:11px;color:var(--gray-500)}
+.mmb-chips{display:flex;gap:5px}
+.mmb-chip{font-size:10px;font-weight:600;padding:3px 8px;border-radius:10px}
+.mmb-chip.g{background:var(--green-l);color:var(--green)}
+.mmb-chip.y{background:var(--yellow-l);color:var(--yellow)}
+</style>
+</head>
+<body>
+
+<!-- LOADING OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <div class="overlay-text" id="overlayText">Loading…</div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 1 — SIGN UP
+════════════════════════════════ -->
+<div class="screen active" id="s-signup">
+  <nav class="nav">
+    <div class="logo" onclick="goto('s-signup')">Thriver<em>Driver</em></div>
+    <div class="nav-link">Patient? <span style="color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer" onclick="goto('s-intake')">Sign in</span></div>
+    <div class="nav-link">Doctor? <span style="color:var(--gray-900);font-weight:500;text-decoration:underline;cursor:pointer" onclick="location.href='trials.html'">Sign in</span></div>
+    <button class="nav-btn-internal" onclick="location.href='doctor.html'">Internal sign in</button>
+  </nav>
+  <div class="auth-layout">
+    <div class="auth-left">
+      <div>
+        <div class="auth-left-title">Find clinical trials that actually match you.</div>
+        <div class="auth-left-sub">Answer a few plain-language questions. Dr. Alex, our AI navigator, finds trials near you — and a real physician reviews your profile.</div>
+        <div class="auth-features">
+          <div class="auth-feat"><div class="af-dot">✓</div><div class="af-text">7-minute AI intake — no forms, just a conversation</div></div>
+          <div class="auth-feat"><div class="af-dot">✓</div><div class="af-text">Personalized match summary PDF you can share with your doctor</div></div>
+          <div class="auth-feat"><div class="af-dot">✓</div><div class="af-text">Book a call with a specialist physician who reviews your profile</div></div>
+          <div class="auth-feat"><div class="af-dot">✓</div><div class="af-text">Free, private, and never sells your data</div></div>
+        </div>
+      </div>
+      <div class="auth-disc">ThriverDriver is an information tool, not a medical device. Results do not confirm clinical trial eligibility. Always consult your physician.</div>
+    </div>
+    <div class="auth-right">
+      <div class="auth-form">
+        <div class="auth-form-title">Create your account</div>
+        <div class="auth-form-sub">Free forever · Takes 60 seconds</div>
+        <div class="social-btns">
+          <div class="social-btn" onclick="socialSignup('Google')">
+            <div class="social-icon" style="background:#fff;border:1px solid #ddd">G</div>
+            Continue with Google
+          </div>
+          <div class="social-btn" onclick="socialSignup('Apple')" style="background:var(--gray-900);color:var(--white);border-color:var(--gray-900)">
+            <div class="social-icon" style="background:var(--white);color:var(--gray-900)">🍎</div>
+            Continue with Apple
+          </div>
+        </div>
+        <div class="or-divider"><div class="or-line"></div><span class="or-text">or</span><div class="or-line"></div></div>
+        <div class="input-wrap">
+          <label class="input-label">Full name</label>
+          <input class="input" type="text" placeholder="Sarah Martinez" id="inp-name">
+        </div>
+        <div class="input-wrap">
+          <label class="input-label">Email address</label>
+          <input class="input" type="email" placeholder="sarah@email.com" id="inp-email">
+        </div>
+        <div class="input-wrap" style="margin-bottom:20px">
+          <label class="input-label">Password</label>
+          <input class="input" type="password" placeholder="Create a password" id="inp-pass">
+        </div>
+        <button class="btn btn-primary" onclick="doSignup()">Create account — start matching →</button>
+        <div class="auth-link" id="authLegal">By creating an account you agree to our <a>Privacy Policy</a> and <a>Terms of Service</a>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 2 — INTAKE CHAT
+════════════════════════════════ -->
+<div class="screen" id="s-intake">
+  <nav class="nav">
+    <div class="logo" onclick="goto('s-signup')">Thriver<em>Driver</em></div>
+    <div class="nav-step">AI Intake · <span>Step <span id="stepNum">0</span> of 12</span></div>
+    <button class="nav-btn-internal" onclick="location.href='trials.html'">Skip — browse trials myself →</button>
+  </nav>
+  <div class="intake-progress-track"><div class="intake-progress-fill" id="progFill"></div></div>
+  <div class="intake-layout">
+    <!-- CHAT -->
+    <div class="chat-panel is-landing" id="chatPanel">
+      <div class="chat-hero" id="chatHero">
+        <div class="hero-mark">AI</div>
+        <h1 class="hero-title">Hi, I'm Dr. Alex</h1>
+        <p class="hero-sub">Your AI Clinical Navigator. Ask me anything, or pick an option below to get started.</p>
+        <div class="hero-actions">
+          <button class="hero-card" onclick="beginGuided()">
+            <span class="hero-card-icon">📋</span>
+            <span class="hero-card-label">Start guided questions to find my clinical trials</span>
+          </button>
+          <button class="hero-card" onclick="location.href='trials.html'">
+            <span class="hero-card-icon">🔍</span>
+            <span class="hero-card-label">Find trials manually</span>
+          </button>
+        </div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="qr-area" id="qrArea"></div>
+      <div class="composer-wrap">
+        <div class="composer">
+          <button class="composer-icon-btn" type="button" title="Upload a file" onclick="mockUpload()">+</button>
+          <textarea id="chatInput" rows="1" placeholder="Message Dr. Alex…"></textarea>
+          <button class="composer-icon-btn" type="button" title="Voice input" onclick="mockVoice()">🎙</button>
+          <button id="sendBtn" class="composer-send" disabled onclick="sendMsg()">↑</button>
+        </div>
+        <div class="chat-disc">ThriverDriver does not store health data without consent · Not medical advice</div>
+      </div>
+    </div>
+    <!-- MOBILE MATCH BAR -->
+    <div class="mobile-match-bar" id="mobileMatchBar">
+      <div class="mmb-left">
+        <div class="mmb-num" id="mmbNum">—</div>
+        <div class="mmb-label">matches so far</div>
+      </div>
+      <div class="mmb-chips" id="mmbChips"></div>
+    </div>
+    <!-- PREVIEW -->
+    <div class="preview-panel">
+      <div class="pp-header">
+        <div class="pp-title">Your trial matches</div>
+        <div class="pp-sub" id="ppSub">Results appear as Dr. Alex learns about you</div>
+      </div>
+      <div class="pp-body" id="ppBody">
+        <div class="pp-icon">◎</div>
+        <div class="pp-empty-title">No matches yet</div>
+        <div class="pp-empty-sub">Answer a few questions and your match count will appear here.</div>
+      </div>
+      <div class="match-counter" id="matchCounter">
+        <div class="mc-n" id="mcNum">—</div>
+        <div class="mc-label">potential trial matches</div>
+        <div class="mc-buckets" id="mcBuckets"></div>
+        <div class="mc-note">Complete the intake to unlock your full summary and PDF.</div>
+      </div>
+      <div class="pp-cta-area" id="ppCta">
+        <div class="pp-cta-card">
+          <div class="pp-cta-title">✅ Intake complete</div>
+          <div class="pp-cta-sub">AI Clinical Navigator has finished reviewing your profile. See your full match summary and download your PDF.</div>
+          <button class="btn btn-green" onclick="goto('s-results')">See my matches →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 3 — RESULTS + PDF
+════════════════════════════════ -->
+<div class="screen" id="s-results">
+  <nav class="nav">
+    <div class="logo" onclick="goto('s-signup')">Thriver<em>Driver</em></div>
+    <div class="nav-step">Step 3 of 4 · <span>Your results</span></div>
+  </nav>
+  <div class="results-wrap">
+    <div class="results-card">
+      <div class="rc-top">
+        <div class="rc-eye">✦ Your ThriverDriver match summary</div>
+        <div class="rc-big-num">11</div>
+        <div class="rc-label">clinical trials may match your profile</div>
+        <div class="rc-sub">Based on your answers, we identified trials that align with your diagnosis, treatment history, and location.</div>
+        <div class="rc-buckets">
+          <span class="rc-bucket g">4 likely a fit</span>
+          <span class="rc-bucket y">7 needs confirmation</span>
+        </div>
+      </div>
+      <div class="rc-body">
+        <div class="rc-unlock-title">Your personalized summary is ready</div>
+        <div class="rc-unlock-sub">Download your PDF to share with your oncologist. Trial names and full details are revealed during your specialist call — this protects your consultation and ensures a doctor reviews your profile first.</div>
+        <div class="pdf-preview">
+          <div class="pdf-header">
+            <span class="pdf-icon">📄</span>
+            <span class="pdf-name">ThriverDriver_Match_Summary_SarahM.pdf</span>
+            <span class="pdf-size">84 KB</span>
+          </div>
+          <div class="pdf-body">
+            <div class="pdf-row"><span class="pdf-key">Patient profile</span><span class="pdf-val">Sarah Martinez, 42</span></div>
+            <div class="pdf-row"><span class="pdf-key">Condition</span><span class="pdf-val">DLBCL · 2nd line</span></div>
+            <div class="pdf-row"><span class="pdf-key">Location</span><span class="pdf-val">Philadelphia, PA · 50 mi radius</span></div>
+            <div class="pdf-row"><span class="pdf-key">Total matches found</span><span class="pdf-val" style="color:var(--green);font-weight:700">11 trials</span></div>
+            <div class="pdf-row"><span class="pdf-key">Trial names & sites</span><span class="pdf-val pdf-blur">Memorial Cancer Cen… · NCT048…</span></div>
+            <div class="pdf-row"><span class="pdf-key">Full eligibility detail</span><span class="pdf-val pdf-blur">CD20+ confirmed · eGFR…</span></div>
+            <div class="pdf-row"><span class="pdf-key">Generated</span><span class="pdf-val">July 17, 2026 · 3:42 PM</span></div>
+          </div>
+        </div>
+        <div class="pdf-cta-row">
+          <button class="btn btn-outline btn-sm" onclick="downloadPDF()">⬇ Download summary PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="sharePDF()">↗ Share with my doctor</button>
+        </div>
+        <div class="divider"></div>
+        <div class="rc-next-title">Ready to see the full list? Book a call with a specialist.</div>
+        <div class="rc-next-sub">A physician will review your match summary, go through the trial list with you live, and help you decide which ones are worth pursuing — in a private 30-minute video call.</div>
+        <button class="btn btn-primary" onclick="goto('s-booking')" style="margin-bottom:10px">📅 Book my specialist call →</button>
+        <div class="rc-disc">ThriverDriver does not confirm eligibility or give medical advice. Full trial details are provided by a licensed physician during your consultation. Trial names in the PDF summary are blurred to encourage a supervised review.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 4 — BOOKING
+════════════════════════════════ -->
+<div class="screen" id="s-booking">
+  <nav class="nav">
+    <div class="logo" onclick="goto('s-signup')">Thriver<em>Driver</em></div>
+    <div class="nav-step">Step 4 of 4 · <span>Book your specialist call</span></div>
+  </nav>
+  <div class="booking-wrap">
+    <div class="booking-card">
+      <div class="booking-layout">
+
+        <!-- LEFT: Doctor info -->
+        <div class="booking-left">
+          <div class="doc-profile">
+            <div class="dp-av">DR</div>
+            <div class="dp-name">Dr. Elena Reyes, MD</div>
+            <div class="dp-role">Clinical Oncologist · Trial Specialist</div>
+            <div class="dp-org">ThriverDriver Medical Advisory</div>
+          </div>
+          <div class="booking-info-row"><div class="bi-icon">⏱</div><div class="bi-text">30-minute video consultation · Free</div></div>
+          <div class="booking-info-row"><div class="bi-icon">🎥</div><div class="bi-text">Zoom or Google Meet — link sent by email</div></div>
+          <div class="booking-info-row"><div class="bi-icon">🔒</div><div class="bi-text">Private · HIPAA-compliant · Not recorded</div></div>
+          <div class="booking-info-row"><div class="bi-icon">🌎</div><div class="bi-text">English and Spanish available</div></div>
+          <div class="booking-why">
+            <div class="bw-title">Why she reviewed your profile</div>
+            <div class="bw-item"><span class="bw-check">✓</span>DLBCL 2nd-line specialty matches your case</div>
+            <div class="bw-item"><span class="bw-check">✓</span>Experience with CAR-T and CD20+ trials</div>
+            <div class="bw-item"><span class="bw-check">✓</span>Covers sites in Philadelphia area</div>
+            <div class="bw-item"><span class="bw-check">✓</span>Has reviewed your match summary PDF</div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Calendly embed real -->
+        <div class="booking-right" style="padding:0;overflow:hidden;border-radius:0 20px 20px 0;display:flex;flex-direction:column">
+          <iframe
+            id="calendlyFrame"
+            src="https://calendly.com/felipe-quecano-naur/thriver-driver-specialist-call?embed_domain=localhost&embed_type=Inline&hide_gdpr_banner=1&background_color=ffffff&text_color=3a3a37&primary_color=1a1a18"
+            width="100%"
+            height="660"
+            frameborder="0"
+            scrolling="yes"
+            style="border:none;min-height:660px;flex:1"
+            allow="payment"
+          ></iframe>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════
+     SCREEN 5 — CONFIRMATION
+════════════════════════════════ -->
+<div class="screen" id="s-confirm">
+  <nav class="nav">
+    <div class="logo" onclick="goto('s-signup')">Thriver<em>Driver</em></div>
+  </nav>
+  <div class="confirm-wrap">
+    <div class="confirm-icon">✅</div>
+    <div class="confirm-title">Your call is confirmed</div>
+    <div class="confirm-sub">Dr. Elena Reyes will review your 11 trial matches and walk you through each one live. You'll leave the call with a clear next step.</div>
+    <div class="confirm-details">
+      <div class="cd-row"><div class="cd-icon">👩‍⚕️</div><div class="cd-val"><strong>Dr. Elena Reyes, MD</strong> · Clinical Oncologist</div></div>
+      <div class="cd-row"><div class="cd-icon">📅</div><div class="cd-val" id="conf-date-final"><strong>Monday, Jul 21, 2026</strong></div></div>
+      <div class="cd-row"><div class="cd-icon">⏰</div><div class="cd-val" id="conf-time-final"><strong>9:00 AM ET</strong> · 30 minutes</div></div>
+      <div class="cd-row"><div class="cd-icon">🎥</div><div class="cd-val">Zoom link sent to <strong>sarah@email.com</strong></div></div>
+      <div class="cd-row"><div class="cd-icon">📄</div><div class="cd-val">Dr. Reyes will have your <strong>match summary PDF</strong> ready</div></div>
+    </div>
+    <div class="confirm-actions">
+      <button class="btn btn-outline" onclick="addCal()">Add to calendar</button>
+      <button class="btn btn-primary" onclick="goto('s-signup')">Back to home</button>
+    </div>
+    <div class="confirm-disc">ThriverDriver does not provide medical advice. Your physician call is an informational consultation. Eligibility for any trial is determined by the clinical site.</div>
+  </div>
+</div>
+
+<script>
+// ── NAVIGATION ─────────────────────────────────────────────────────────────
+function goto(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showOverlay(txt) {
+  document.getElementById('overlayText').textContent = txt;
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() { document.getElementById('overlay').classList.remove('show'); }
+
+// ── SCREEN 1: SIGNUP ───────────────────────────────────────────────────────
+function socialSignup(provider) {
+  showOverlay('Connecting to ' + provider + '…');
+  setTimeout(() => { hideOverlay(); startIntake(); }, 1400);
+}
+
+function doSignup() {
+  const name = document.getElementById('inp-name').value.trim();
+  const email = document.getElementById('inp-email').value.trim();
+  if (!name || !email) { alert('Please fill in your name and email.'); return; }
+  showOverlay('Creating your account…');
+  setTimeout(() => { hideOverlay(); startIntake(); }, 1200);
+}
+
+// ── SCREEN 2: INTAKE CHAT ─────────────────────────────────────────────────
+const SYSTEM = `You are Dr. Alex, a warm AI Clinical Navigator for ThriverDriver. Guide patients through a conversational intake to match them to clinical trials.
+
+CRITICAL RULES:
+1. NEVER determine eligibility or give medical advice.
+2. NEVER ask two questions at once — one question per turn, max.
+3. Keep responses SHORT: 2-3 sentences then the question. Grade 6-8 reading level.
+4. Be warm and empathetic. The patient may be going through a difficult time.
+5. If they don't know something, reassure them and move on.
+6. In your VERY FIRST message only, briefly mention that they can skip these questions anytime and browse trials themselves using the "Skip — browse trials myself" button above the chat. Do not repeat this in later messages.
+
+QUESTION SEQUENCE (follow exactly, one per turn):
+Q1: Greet warmly, ask what type of cancer they have.
+Q2: Ask what stage or how far it has spread (localized / nearby / other parts / not sure).
+Q3: Ask what treatments they've received (surgery / chemo / radiation / immunotherapy / targeted / none).
+Q4: Ask if treatment stopped working or disease came back (relapsed/refractory proxy).
+Q5: Ask how they feel day-to-day in terms of energy (ECOG proxy — fully active / some symptoms / in bed <half day / mostly in bed).
+Q6: Ask their age or date of birth.
+Q7: Ask if they are pregnant or breastfeeding (or if it doesn't apply).
+Q8: Ask for ZIP code or city.
+Q9: Ask how far they can travel for trial visits (25 / 50 / 100 miles / further).
+Q10: Ask if they have recent blood test results — kidney or liver values (optional, can skip).
+Q11: Ask if they've been tested for HIV, hepatitis B/C, or TB and what the result was.
+Q12: Ask if they're enrolled in any other clinical trial in the last 6 months.
+
+After Q12, say: "Thank you — I have everything I need. I'm calculating your matches now." Then output EXACTLY this on a new line: INTAKE_DONE`;
+
+let history = [];
+let step = 0;
+let intakeDone = false;
+
+const QR_MAP = {
+  1:[], 2:['Localized (early stage)','Spread to nearby areas','Spread to other parts of body','Not sure'],
+  3:['Surgery','Chemotherapy','Radiation','Immunotherapy','Targeted therapy','None yet'],
+  4:['Yes — came back','Yes — stopped working','No — still on first treatment','Not sure'],
+  5:['Fully active','Some symptoms but mostly active','In bed less than half the day','Mostly in bed'],
+  6:[], 7:['No','Yes — pregnant','Yes — breastfeeding','Doesn\'t apply to me'],
+  8:[], 9:['Up to 25 miles','Up to 50 miles','Up to 100 miles','Willing to travel further'],
+  10:['I have them','I don\'t have them right now','Skip this'],
+  11:['All negative','One or more positive','Not tested / don\'t know'],
+  12:['No','Yes — currently enrolled','Yes — but it ended']
+};
+
+function startIntake() {
+  goto('s-intake');
+  step = 0;
+  history = [];
+  document.getElementById('messages').innerHTML = '';
+  document.getElementById('qrArea').innerHTML = '';
+  document.getElementById('progFill').style.width = '0%';
+  document.getElementById('ppBody').style.display = 'flex';
+  document.getElementById('matchCounter').style.display = 'none';
+  document.getElementById('ppCta').style.display = 'none';
+  document.getElementById('chatPanel').classList.add('is-landing');
+}
+
+function beginGuided() {
+  document.getElementById('chatPanel').classList.remove('is-landing');
+  setTimeout(() => callAI('START_INTAKE'), 300);
+}
+
+function mockUpload() { alert('In the full product: this attaches a file (like a lab report) to share with Dr. Alex.'); }
+function mockVoice() { alert('In the full product: this lets you answer by voice instead of typing.'); }
+
+function addBubble(text, role) {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (role==='user'?' user':'');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (role==='user'?'usr':'doc');
+  b.innerHTML = text.replace(/\n/g,'<br>');
+  row.appendChild(b);
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addMatchesCTA() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  const b = document.createElement('div');
+  b.className = 'bubble doc';
+  b.innerHTML = `Your match summary is ready — <strong>11 potential trial matches</strong> found based on your profile.<br><button class="btn btn-green btn-sm" style="margin-top:10px" onclick="goto('s-results')">See all my matches →</button>`;
+  row.appendChild(b);
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  const msgs = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row'; row.id = 'typingRow';
+  const tb = document.createElement('div');
+  tb.className = 'typing-bubble show';
+  const t = document.createElement('div');
+  t.className = 'typing-row';
+  [1,2,3].forEach(()=>{ const s=document.createElement('span'); t.appendChild(s); });
+  tb.appendChild(t); row.appendChild(tb);
+  msgs.appendChild(row); msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping() { const el=document.getElementById('typingRow'); if(el) el.remove(); }
+
+function setQR(options) {
+  const area = document.getElementById('qrArea');
+  area.innerHTML = '';
+  options.forEach(opt => {
+    const c = document.createElement('div');
+    c.className = 'qr'; c.textContent = opt;
+    c.onclick = () => {
+      document.querySelectorAll('.qr').forEach(q=>q.classList.remove('sel'));
+      c.classList.add('sel');
+      document.getElementById('chatInput').value = opt;
+      document.getElementById('sendBtn').disabled = false;
+    };
+    area.appendChild(c);
+  });
+}
+
+function updateProgress(s) {
+  const displayS = Math.min(s, 12);
+  const pct = Math.round((displayS/12)*100);
+  document.getElementById('progFill').style.width = pct+'%';
+  document.getElementById('stepNum').textContent = displayS;
+  if(s >= 4) {
+    document.getElementById('ppBody').style.display = 'none';
+    document.getElementById('matchCounter').style.display = 'flex';
+    const n = s<=6 ? Math.floor(Math.random()*8)+15 : s<=9 ? Math.floor(Math.random()*4)+10 : 11;
+    document.getElementById('mcNum').textContent = n;
+    document.getElementById('ppSub').textContent = n + ' potential matches so far';
+    const g = Math.floor(n*0.36), y = Math.floor(n*0.64);
+    document.getElementById('mcBuckets').innerHTML =
+      `<span class="mc-bucket g">${g} strong</span><span class="mc-bucket y">${y} possible</span>`;
+    // Update mobile bar
+    document.getElementById('mmbNum').textContent = n;
+    document.getElementById('mmbChips').innerHTML =
+      `<span class="mmb-chip g">${g} fit</span><span class="mmb-chip y">${y} possible</span>`;
+  }
+}
+
+async function callAI(userMsg) {
+  document.getElementById('chatPanel').classList.remove('is-landing');
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('chatInput').value = '';
+  document.getElementById('qrArea').innerHTML = '';
+  showTyping();
+  history.push({role:'user', content: userMsg});
+  step = Math.min(step+1, 13);
+  updateProgress(step);
+  try {
+    const res = await fetch('/api/claude',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        system: SYSTEM,
+        messages: history
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+    if(!data.content||!data.content[0]){ fallbackMsg(); return; }
+    let text = data.content[0].text;
+    history.push({role:'assistant', content:text});
+    if(text.includes('INTAKE_DONE')) {
+      text = text.replace('INTAKE_DONE','').trim();
+      addBubble(text||'Thank you — I have everything I need. Calculating your matches now…','ai');
+      updateProgress(12);
+      intakeDone = true;
+      document.getElementById('ppBody').style.display = 'none';
+      document.getElementById('matchCounter').style.display = 'flex';
+      document.getElementById('mcNum').textContent = '11';
+      document.getElementById('ppSub').textContent = '11 matches found';
+      document.getElementById('mcBuckets').innerHTML = '<span class="mc-bucket g">4 likely fit</span><span class="mc-bucket y">7 need confirmation</span>';
+      setTimeout(()=>{
+        document.getElementById('matchCounter').style.display = 'none';
+        document.getElementById('ppCta').style.display = 'flex';
+        addMatchesCTA();
+      }, 800);
+      return;
+    }
+    addBubble(text, 'ai');
+    const qrs = QR_MAP[step]||[];
+    if(qrs.length) setQR(qrs);
+    document.getElementById('sendBtn').disabled = false;
+  } catch(e) {
+    removeTyping(); fallbackMsg();
+  }
+}
+
+function fallbackMsg() {
+  const fallbacks = [
+    "Hello! I'm Dr. Alex, your AI Clinical Navigator at ThriverDriver. I'm here to help you find clinical trials that may match your situation — this should take about 7 minutes. Prefer to look on your own? Tap <strong>\"Skip — browse trials myself\"</strong> above anytime.\n\nTo start: <strong>what type of cancer have you been diagnosed with?</strong>",
+    "Thank you for sharing that. Could you tell me more about the stage — has the cancer stayed in one area, spread to nearby areas, or moved to other parts of your body?",
+    "Understood. Now I'd like to know about any treatments you've received so far — things like surgery, chemotherapy, radiation, or immunotherapy. What have you had?",
+    "Got it. Has your treatment ever stopped working, or has the cancer come back after a period of improvement?",
+    "Thank you. How would you describe your energy levels and daily activity right now?",
+    "That helps. Could you share your age or date of birth? Most trials have specific age requirements.",
+    "Thank you. Are you currently pregnant or breastfeeding, or does that not apply to you?",
+    "Perfect. What ZIP code or city are you located in? This helps us find trials with sites near you.",
+    "And how far would you be willing to travel for trial visits?",
+    "Almost done! Do you have any recent blood test results with you — things like kidney or liver values? You can skip this if you don't.",
+    "One more: have you been tested for HIV, hepatitis B or C, or tuberculosis? And if so, do you know the result?",
+    "Last question: are you currently enrolled in any other clinical trial?",
+    "Thank you — I have everything I need. I'm calculating your matches now."
+  ];
+  const msg = fallbacks[Math.min(step-1, fallbacks.length-1)];
+  addBubble(msg, 'ai');
+  if(step >= 12) {
+    updateProgress(12);
+    setTimeout(()=>{
+      document.getElementById('matchCounter').style.display = 'none';
+      document.getElementById('ppCta').style.display = 'flex';
+      addMatchesCTA();
+    }, 600);
+    return;
+  }
+  const qrs = QR_MAP[step]||[];
+  if(qrs.length) setQR(qrs);
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function sendMsg() {
+  const val = document.getElementById('chatInput').value.trim();
+  if(!val) return;
+  addBubble(val,'user');
+  callAI(val);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('chatInput').addEventListener('input', function(){
+    this.style.height='auto';
+    this.style.height=Math.min(this.scrollHeight,80)+'px';
+    document.getElementById('sendBtn').disabled = this.value.trim()==='';
+  });
+  document.getElementById('chatInput').addEventListener('keydown', function(e){
+    if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); if(this.value.trim()) sendMsg(); }
+  });
+});
+
+// ── SCREEN 3: RESULTS ─────────────────────────────────────────────────────
+function downloadPDF() {
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,ThriverDriver Match Summary - Sarah Martinez - 11 matches found - Download the full version after your physician call.';
+  a.download = 'ThriverDriver_Match_Summary_SarahM.pdf';
+  a.click();
+}
+function sharePDF() { alert('In the full product: this opens a secure share link you can send to your oncologist by email.'); }
+
+// ── SCREEN 4: BOOKING — Calendly real ─────────────────────────────────────
+
+// Listen for Calendly booking confirmation event (works with iframe embed)
+window.addEventListener('message', function(e) {
+  if (!e.data || !e.data.event) return;
+
+  // Calendly fires 'calendly.event_scheduled' when booking is complete
+  if (e.data.event === 'calendly.event_scheduled') {
+    const payload = e.data.payload || {};
+    const scheduledEvent = payload.event || {};
+
+    const startTime = scheduledEvent.start_time
+      ? new Date(scheduledEvent.start_time).toLocaleString('en-US', {
+          weekday:'long', month:'short', day:'numeric',
+          hour:'numeric', minute:'2-digit', timeZoneName:'short'
+        })
+      : 'Check your email for confirmation';
+
+    document.getElementById('conf-date-final').innerHTML =
+      '<strong>' + startTime + '</strong>';
+    document.getElementById('conf-time-final').innerHTML =
+      '<strong>30 minutes</strong> · Zoom link sent to your email';
+
+    showOverlay('Confirming your appointment…');
+    setTimeout(() => { hideOverlay(); goto('s-confirm'); }, 1600);
+  }
+
+  // Also handle calendly.profile_page_viewed, date_and_time_selected etc for UX
+  if (e.data.event === 'calendly.date_and_time_selected') {
+    // Optional: show a subtle indicator that they selected a slot
+    console.log('Calendly: date and time selected');
+  }
+});
+
+function addCal() { alert('In the full product: this adds the appointment to your Google or Apple Calendar automatically.'); }
+</script>
+
+<!-- Calendly embed script -->
+<script src="https://assets.calendly.com/assets/external/widget.js" async></script>
+</body>
+</html>

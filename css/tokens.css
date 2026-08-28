@@ -1,0 +1,63 @@
+/*
+ * ThriverDriver — design tokens
+ *
+ * Single source of truth for color, type, and radius variables.
+ * Previously this :root block was copy-pasted into all 6 pages and had
+ * already drifted (see the technical audit) — most notably --blue held two
+ * different values depending on the file. This file resolves that:
+ *
+ *   --blue is the general "info" accent (#1A5276, navy) used across the
+ *   doctor/calendar/tracker/trial screens for badges and links.
+ *
+ *   trials.html and trial.html's "Conditions" badge uses a different,
+ *   intentional accent (#5458A6, indigo) sourced directly from the Figma
+ *   file. That is NOT drift — it's a deliberate, documented exception — so
+ *   those two pages layer a small local override on top of this file
+ *   instead of changing the shared value everyone else relies on. See the
+ *   "Figma-sourced accent override" comment in trials.html / trial.html.
+ */
+
+:root{
+  /* Neutrals */
+  --white:#FFFFFF;
+  --bg:#F4F4F2;
+  --gray-50:#F7F7F6;
+  --gray-100:#EEEEEC;
+  --gray-200:#DDDDD9;
+  --gray-300:#C4C4BF;
+  --gray-400:#9E9E99;
+  --gray-500:#6B6B65;
+  --gray-700:#3A3A37;
+  --gray-900:#1A1A18;
+  --gray-mid:#848484;
+
+  /* Semantic colors */
+  --green:#2D7D46;
+  --green-l:#D4EDDA;
+  --green-mid:#6DBF82;
+  --green-dark:#024B26;
+  --green-bg:#DFFFED;
+  --green-status:#21700C;
+  --green-status-bg:#E7F8E0;
+
+  --yellow:#856404;
+  --yellow-l:#FFF3CD;
+
+  --blue:#1A5276;
+  --blue-l:#EBF5FB;
+
+  --red:#EE6B5F;
+  --red-l:#FFF3F1;
+  --red-bg:#FFF3F1;
+
+  /* Type */
+  --font:'Inter',system-ui,-apple-system,sans-serif;
+  --font-rob:'Roboto',system-ui,sans-serif;
+
+  /* Radius scale */
+  --r4:4px;
+  --r8:8px;
+  --r12:12px;
+  --r16:16px;
+  --r20:20px;
+}

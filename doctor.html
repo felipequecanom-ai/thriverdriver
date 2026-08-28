@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThriverDriver — Doctor Portal</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+/* PAGE LAYOUT */
+.page-layout{display:flex;flex:1;overflow:hidden;border-top:1px solid var(--gray-100)}
+
+/* LEFT SIDEBAR — PATIENT QUEUE */
+.sb{width:320px;background:var(--white);border-right:1px solid var(--gray-100);display:flex;flex-direction:column;flex-shrink:0}
+.sb-header{padding:20px 20px 15px;border-bottom:1px solid var(--gray-100);flex-shrink:0}
+.sb-title{font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:3px}
+.sb-sub{font-size:12px;color:var(--gray-400)}
+.sb-tabs{display:flex;gap:4px;padding:10px 12px 0}
+.sb-tab{flex:1;text-align:center;padding:7px 4px;border-radius:var(--r8);font-size:11px;font-weight:600;color:var(--gray-500);cursor:pointer;background:var(--gray-50)}
+.sb-tab.active{background:var(--gray-900);color:var(--white)}
+.sb-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sb-list::-webkit-scrollbar{width:3px}
+.sb-list::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:3px}
+
+.pi{border:1px solid var(--gray-100);border-radius:var(--r12);padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;position:relative;transition:all .12s}
+.pi:hover{border-color:var(--gray-300)}
+.pi.selected{background:var(--gray-50);border-color:var(--gray-900)}
+.pi-top{display:flex;align-items:center;gap:9px}
+.pi-av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2D7D46,#1A5276);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--white);flex-shrink:0}
+.pi-name{font-size:13px;font-weight:700;color:var(--gray-900);line-height:1.3}
+.pi-dx{font-size:11px;color:var(--gray-400);margin-top:1px}
+.pi-badge{display:inline-flex;padding:4px 8px;border-radius:10px;font-size:9px;font-weight:700;align-self:flex-start}
+.pi-badge.upcoming{background:var(--green-l);color:var(--green)}
+.pi-badge.pending{background:var(--yellow-l);color:var(--yellow)}
+.pi-badge.completed{background:var(--gray-100);color:var(--gray-500)}
+.pi-meta{font-size:11px;color:var(--gray-500)}
+
+/* MAIN CONTENT */
+.main{flex:1;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto}
+.main::-webkit-scrollbar{width:4px}
+.main::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:4px}
+
+/* PATIENT HEADER */
+.p-header{background:var(--white);border-bottom:1px solid var(--gray-100);padding:24px 36px;flex-shrink:0}
+.ph-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.ph-badges{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.ph-badge{display:inline-flex;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.ph-badge.upcoming{background:var(--green-l);color:var(--green)}
+.ph-badge.pending{background:var(--yellow-l);color:var(--yellow)}
+.ph-badge.completed{background:var(--gray-100);color:var(--gray-500)}
+.ph-badge.phase{background:var(--gray-100);border:1px solid var(--gray-200);color:var(--gray-500)}
+.ph-title{font-size:20px;font-weight:700;color:var(--gray-900);line-height:1.2;margin-bottom:6px}
+.ph-sub{font-size:12px;color:var(--gray-400)}
+.ph-actions{display:flex;gap:8px;flex-shrink:0}
+.ph-btn{font-size:12px;padding:9px 15px;border:1px solid var(--gray-200);border-radius:var(--r8);color:var(--gray-700);background:var(--white);cursor:pointer}
+.ph-btn.primary{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+
+/* STATS ROW */
+.ph-stats{background:var(--gray-50);border:1px solid var(--gray-100);border-radius:var(--r12);overflow:hidden;display:flex}
+.ph-stat{flex:1;padding:12px 16px;border-right:1px solid var(--gray-100)}
+.ph-stat:last-child{border-right:none}
+.ph-stat-label{font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.ph-stat-val{font-size:16px;font-weight:700;color:var(--gray-900);letter-spacing:-.01em;margin-bottom:1px}
+.ph-stat-val.green{color:var(--green)}
+.ph-stat-sub{font-size:11px;color:var(--gray-400)}
+
+/* CONTENT GRID */
+.content-grid{display:flex;flex:1}
+.content-left{flex:1;border-right:1px solid var(--gray-100);overflow-y:auto;padding:28px 36px}
+.content-right{width:300px;padding:20px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+
+.section-label{font-size:11px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.88px;margin-bottom:14px}
+
+/* INTAKE SUMMARY */
+.intake-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r16);margin-bottom:24px;overflow:hidden}
+.intake-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:14px 20px;border-bottom:1px solid var(--gray-100)}
+.intake-row:last-child{border-bottom:none}
+.intake-key{font-size:12px;color:var(--gray-500);flex-shrink:0;width:170px}
+.intake-val{font-size:13px;color:var(--gray-900);font-weight:500;text-align:right;line-height:1.5}
+.intake-val.flag{color:var(--yellow)}
+.intake-val.ok{color:var(--green)}
+
+/* TRIAL MATCHES */
+.match-list{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.match-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:15px 17px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:all .12s}
+.match-card:hover{border-color:var(--gray-300);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.match-view{font-size:11px;color:var(--gray-400);margin-top:2px}
+.match-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.match-title{font-size:13px;font-weight:700;color:var(--gray-900);line-height:1.35}
+.match-fit{font-size:10px;font-weight:700;padding:4px 9px;border-radius:10px;white-space:nowrap;flex-shrink:0}
+.match-fit.strong{background:var(--green-l);color:var(--green)}
+.match-fit.possible{background:var(--yellow-l);color:var(--yellow)}
+.match-meta{font-size:11px;color:var(--gray-400)}
+.match-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.match-tag{font-size:10px;padding:3px 8px;border-radius:6px;background:var(--gray-100);color:var(--gray-500)}
+.match-tag.blue{background:var(--blue-l);color:var(--blue)}
+
+/* CONSULTATION NOTES */
+.notes-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r16);padding:18px}
+.notes-title{font-size:13px;font-weight:700;color:var(--gray-900);margin-bottom:3px}
+.notes-sub{font-size:11px;color:var(--gray-400);margin-bottom:12px}
+#notesArea{width:100%;min-height:200px;border:1.5px solid var(--gray-200);border-radius:var(--r8);padding:12px 14px;font-size:13px;font-family:var(--font);color:var(--gray-900);outline:none;resize:vertical;line-height:1.6;transition:border-color .15s}
+#notesArea:focus{border-color:var(--gray-700)}
+.notes-actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+.notes-btn{font-size:12px;padding:9px 15px;border-radius:var(--r8);border:1px solid var(--gray-200);color:var(--gray-700);background:var(--white);cursor:pointer}
+.notes-btn.primary{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+.notes-saved{font-size:11px;color:var(--green);opacity:0;transition:opacity .2s}
+.notes-saved.show{opacity:1}
+
+/* RIGHT WIDGETS */
+.call-box{background:var(--gray-900);border-radius:var(--r12);padding:16px;color:var(--white)}
+.cbx-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.cbx-date{font-size:18px;font-weight:700;color:var(--white);letter-spacing:-.02em;margin-bottom:3px}
+.cbx-detail{font-size:12px;color:rgba(255,255,255,.6);line-height:1.4;margin-bottom:12px}
+.cbx-btn{display:block;text-align:center;font-size:12px;padding:10px 9px;border-radius:var(--r8);background:rgba(255,255,255,.12);color:var(--white);border:1px solid rgba(255,255,255,.2);cursor:pointer;margin-bottom:6px}
+.widget{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:16px}
+.widget-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+.widget-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100);font-size:12px}
+.widget-row:last-child{border-bottom:none}
+.widget-key{color:var(--gray-500)}
+.widget-val{font-weight:700;color:var(--gray-900);text-align:right;max-width:60%}
+.widget-val.green{color:var(--green)}
+.contact-box{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:15px}
+.cb-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+.cb-person{display:flex;align-items:center;gap:10px}
+.cb-av{width:32px;height:32px;border-radius:50%;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gray-500);flex-shrink:0}
+.cb-name{font-size:12px;font-weight:700;color:var(--gray-900)}
+.cb-role{font-size:11px;color:var(--gray-400)}
+
+/* DISC */
+.disc{background:var(--white);border-top:1px solid var(--gray-100);padding:14px 36px;font-size:10px;color:var(--gray-400);line-height:1.5;flex-shrink:0}
+
+@media (max-width:1100px){
+  .content-grid{flex-direction:column}
+  .content-right{width:auto;flex-direction:row;flex-wrap:wrap}
+  .content-right>*{flex:1;min-width:220px}
+}
+@media (max-width:768px){
+  .nav{padding:0 16px;gap:14px}
+  .nav-link{display:none}
+  .sidenav{display:none}
+  .sb{width:100%;position:absolute;inset:0;z-index:5;display:none}
+  .sb.open{display:flex}
+  .p-header{padding:18px 18px}
+  .content-left{padding:20px 18px}
+  .ph-actions{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="logo" href="index.html">Thriver<em>Driver</em></a>
+  <a class="nav-link" href="trials.html">Find trials</a>
+  <a class="nav-link" href="tracker.html">My trials</a>
+  <a class="nav-link on" href="doctor.html">Doctor portal</a>
+  <a class="nav-btn" href="index.html">Sign out</a>
+  <a class="nav-btn primary" href="tracker.html">Patient view</a>
+</nav>
+
+<div class="body-layout">
+  <!-- SIDENAV -->
+  <div class="sidenav">
+    <div class="sidenav-list">
+      <div class="sn-search">
+        <div style="font-size:18px;color:var(--gray-mid)">🔍</div>
+        <div class="sn-label">Search</div>
+      </div>
+      <a class="sn-item on" href="doctor.html"><div class="sn-icon">🧑‍⚕️</div><div class="sn-label">Patients</div></a>
+      <a class="sn-item" href="calendar.html"><div class="sn-icon">📅</div><div class="sn-label">Calendar</div></a>
+      <a class="sn-item" href="#"><div class="sn-icon">💬</div><div class="sn-label">Messages</div></a>
+      <a class="sn-item" href="#"><div class="sn-icon">⚙️</div><div class="sn-label">Settings</div></a>
+    </div>
+  </div>
+
+  <!-- PAGE LAYOUT -->
+  <div class="page-layout">
+
+    <!-- LEFT SIDEBAR: PATIENT QUEUE -->
+    <div class="sb">
+      <div class="sb-header">
+        <div class="sb-title">Dr. Elena Reyes — Queue</div>
+        <div class="sb-sub" id="queueSub">4 patients · 2 upcoming calls</div>
+      </div>
+      <div class="sb-tabs">
+        <div class="sb-tab active" data-filter="all" onclick="filterQueue('all',this)">All</div>
+        <div class="sb-tab" data-filter="upcoming" onclick="filterQueue('upcoming',this)">Upcoming</div>
+        <div class="sb-tab" data-filter="pending" onclick="filterQueue('pending',this)">Pending</div>
+        <div class="sb-tab" data-filter="completed" onclick="filterQueue('completed',this)">Done</div>
+      </div>
+      <div class="sb-list" id="sbList"></div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main" id="mainPanel"></div>
+  </div>
+</div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────────────────
+const PATIENTS = {
+  sarah:{
+    name:'Sarah Martinez', age:42, initials:'SM', status:'upcoming',
+    callLabel:'Today · 9:00 AM ET', callSub:'30 min video call · Zoom',
+    location:'Philadelphia, PA', travel:'Up to 50 miles',
+    diagnosis:'DLBCL (Diffuse Large B-Cell Lymphoma)', phase:'2nd line',
+    matchTotal:11, matchStrong:4, matchPossible:7,
+    intake:[
+      ['Cancer type','DLBCL — diffuse large B-cell lymphoma'],
+      ['Stage / spread','Spread to nearby lymph node areas'],
+      ['Prior treatment','R-CHOP chemotherapy, completed 2025'],
+      ['Relapsed / refractory','Yes — relapsed 4 months after remission'],
+      ['ECOG / activity','Some symptoms but mostly active'],
+      ['Age / DOB','42 · 03/14/1984'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Philadelphia, PA (ZIP 19104)'],
+      ['Travel radius','Up to 50 miles'],
+      ['Recent labs','eGFR 84, ALT/AST normal (self-reported)'],
+      ['HIV / Hep B-C / TB','All negative'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'Anti-CD20 combination therapy for relapsed/refractory DLBCL', nct:'NCT04812340', site:'Memorial Cancer Center', fit:'strong', tags:['Phase II','CD20+','CAR-T eligible']},
+      {name:'CAR-T cell therapy for refractory large B-cell lymphoma', nct:'NCT05221873', site:'Jefferson Oncology Institute', fit:'strong', tags:['Phase I/II','CAR-T']},
+      {name:'BTK inhibitor for relapsed B-cell lymphoma', nct:'NCT04998320', site:'University Medical Center', fit:'strong', tags:['Phase II','BTK inhibitor']},
+      {name:'Bispecific antibody monotherapy in 2nd-line DLBCL', nct:'NCT05310221', site:'Northside Cancer Center', fit:'strong', tags:['Phase II','Bispecific']},
+      {name:'PD-1 checkpoint inhibitor combination in lymphoma', nct:'NCT04671209', site:'Northside Cancer Center', fit:'possible', tags:['Phase III','Checkpoint inhibitor']},
+      {name:'ADC (antibody-drug conjugate) in relapsed DLBCL', nct:'NCT05102938', site:'Memorial Cancer Center', fit:'possible', tags:['Phase II','ADC']},
+      {name:'Combination targeted therapy for CD20+ lymphoma', nct:'NCT04899102', site:'Jefferson Oncology Institute', fit:'possible', tags:['Phase II','Targeted therapy']}
+    ],
+    notes:''
+  },
+  robert:{
+    name:'Robert Chen', age:58, initials:'RC', status:'upcoming',
+    callLabel:'Tomorrow · 2:00 PM ET', callSub:'30 min video call · Google Meet',
+    location:'Austin, TX', travel:'Up to 100 miles',
+    diagnosis:'NSCLC (Non-Small Cell Lung Cancer)', phase:'1st line, stage IV',
+    matchTotal:8, matchStrong:2, matchPossible:6,
+    intake:[
+      ['Cancer type','Non-small cell lung cancer (NSCLC)'],
+      ['Stage / spread','Spread to other parts of the body (stage IV)'],
+      ['Prior treatment','None yet'],
+      ['Relapsed / refractory','Not applicable — newly diagnosed'],
+      ['ECOG / activity','Fully active'],
+      ['Age / DOB','58 · 11/02/1967'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Austin, TX (ZIP 78701)'],
+      ['Travel radius','Up to 100 miles'],
+      ['Recent labs','Not provided — skipped'],
+      ['HIV / Hep B-C / TB','Not tested / unknown'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'First-line targeted therapy for EGFR-mutant NSCLC', nct:'NCT05017612', site:'Austin Cancer Institute', fit:'strong', tags:['Phase III','EGFR']},
+      {name:'Immunotherapy + chemo combination in advanced NSCLC', nct:'NCT04732108', site:'Texas Oncology Center', fit:'strong', tags:['Phase III','Immunotherapy']},
+      {name:'KRAS inhibitor monotherapy in metastatic NSCLC', nct:'NCT05219087', site:'Austin Cancer Institute', fit:'possible', tags:['Phase II','KRAS']},
+      {name:'Novel ALK inhibitor for advanced lung cancer', nct:'NCT04890213', site:'Texas Oncology Center', fit:'possible', tags:['Phase II','ALK']}
+    ],
+    notes:''
+  },
+  maria:{
+    name:'Maria Gonzalez', age:61, initials:'MG', status:'completed',
+    callLabel:'Completed · Jul 10, 2026', callSub:'30 min video call · Zoom',
+    location:'Miami, FL', travel:'Up to 25 miles',
+    diagnosis:'Multiple Myeloma', phase:'2nd line',
+    matchTotal:6, matchStrong:3, matchPossible:3,
+    intake:[
+      ['Cancer type','Multiple myeloma'],
+      ['Stage / spread','Localized (early stage)'],
+      ['Prior treatment','Chemotherapy + stem cell transplant'],
+      ['Relapsed / refractory','Yes — stopped working after 8 months'],
+      ['ECOG / activity','Fully active'],
+      ['Age / DOB','61 · 05/22/1964'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Miami, FL (ZIP 33130)'],
+      ['Travel radius','Up to 25 miles'],
+      ['Recent labs','eGFR 61, ALT/AST normal'],
+      ['HIV / Hep B-C / TB','All negative'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'BCMA-targeted CAR-T therapy for relapsed myeloma', nct:'NCT05123456', site:'South Florida Cancer Center', fit:'strong', tags:['Phase II','CAR-T','BCMA']},
+      {name:'Bispecific antibody for relapsed multiple myeloma', nct:'NCT04987654', site:'Miami Oncology Group', fit:'strong', tags:['Phase II','Bispecific']},
+      {name:'Proteasome inhibitor combination therapy', nct:'NCT04555123', site:'South Florida Cancer Center', fit:'strong', tags:['Phase III','Proteasome inhibitor']}
+    ],
+    notes:'Reviewed all 6 matches with patient. Strong candidate for BCMA CAR-T trial (NCT05123456) given transplant history and relapse timeline. Discussed logistics — patient can travel up to 25 miles, South Florida Cancer Center is 12 miles away. Patient will contact site coordinator this week to begin screening. Follow-up call scheduled in 3 weeks to check on screening progress.'
+  },
+  james:{
+    name:'James Okafor', age:35, initials:'JO', status:'pending',
+    callLabel:'Awaiting confirmation', callSub:'Requested Jul 26, 2026',
+    location:'Chicago, IL', travel:'Willing to travel further',
+    diagnosis:'Acute Myeloid Leukemia (AML)', phase:'1st line',
+    matchTotal:9, matchStrong:3, matchPossible:6,
+    intake:[
+      ['Cancer type','Acute myeloid leukemia (AML)'],
+      ['Stage / spread','Not sure'],
+      ['Prior treatment','None yet'],
+      ['Relapsed / refractory','Not applicable — newly diagnosed'],
+      ['ECOG / activity','In bed less than half the day'],
+      ['Age / DOB','35 · 09/09/1990'],
+      ['Pregnancy / breastfeeding','No'],
+      ['Location','Chicago, IL (ZIP 60614)'],
+      ['Travel radius','Willing to travel further'],
+      ['Recent labs','I have them — not yet uploaded'],
+      ['HIV / Hep B-C / TB','Not tested / unknown'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'Targeted FLT3 inhibitor for newly diagnosed AML', nct:'NCT05334521', site:'Chicago Blood Cancer Institute', fit:'strong', tags:['Phase II','FLT3']},
+      {name:'Combination induction therapy trial in AML', nct:'NCT04871209', site:'Midwest Cancer Center', fit:'strong', tags:['Phase III','Induction']},
+      {name:'IDH1/2 inhibitor monotherapy in AML', nct:'NCT05098231', site:'Chicago Blood Cancer Institute', fit:'strong', tags:['Phase II','IDH inhibitor']}
+    ],
+    notes:''
+  },
+  aisha:{
+    name:'Aisha Patel', age:47, initials:'AP', status:'upcoming',
+    callLabel:'Today · 4:30 PM ET', callSub:'30 min video call · Zoom',
+    location:'Newark, NJ', travel:'Up to 50 miles',
+    diagnosis:'Triple-Negative Breast Cancer', phase:'2nd line, metastatic',
+    matchTotal:10, matchStrong:4, matchPossible:6,
+    intake:[
+      ['Cancer type','Triple-negative breast cancer'],
+      ['Stage / spread','Spread to other parts of the body'],
+      ['Prior treatment','Surgery, chemotherapy (AC-T), radiation'],
+      ['Relapsed / refractory','Yes — came back 6 months after treatment'],
+      ['ECOG / activity','Some symptoms but mostly active'],
+      ['Age / DOB','47 · 01/29/1979'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Newark, NJ (ZIP 07102)'],
+      ['Travel radius','Up to 50 miles'],
+      ['Recent labs','eGFR 90, ALT/AST normal'],
+      ['HIV / Hep B-C / TB','All negative'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'ADC (sacituzumab-class) therapy for metastatic TNBC', nct:'NCT05287341', site:'Newark Comprehensive Cancer Center', fit:'strong', tags:['Phase II','ADC']},
+      {name:'PARP inhibitor combination in BRCA-associated breast cancer', nct:'NCT04765239', site:'Rutgers Cancer Institute', fit:'strong', tags:['Phase II','PARP inhibitor']},
+      {name:'Immunotherapy + chemo combination in TNBC', nct:'NCT05012987', site:'Newark Comprehensive Cancer Center', fit:'strong', tags:['Phase III','Immunotherapy']},
+      {name:'Novel AKT inhibitor for relapsed breast cancer', nct:'NCT04891023', site:'Rutgers Cancer Institute', fit:'strong', tags:['Phase I/II','AKT inhibitor']},
+      {name:'Bispecific antibody trial in solid tumors incl. breast', nct:'NCT05198765', site:'Hackensack Meridian Oncology', fit:'possible', tags:['Phase I','Bispecific']},
+      {name:'CDK4/6 inhibitor continuation trial', nct:'NCT04654321', site:'Hackensack Meridian Oncology', fit:'possible', tags:['Phase II','CDK4/6']}
+    ],
+    notes:''
+  },
+  david:{
+    name:'David Kim', age:52, initials:'DK', status:'pending',
+    callLabel:'Awaiting confirmation', callSub:'Requested Jul 27, 2026',
+    location:'Seattle, WA', travel:'Up to 100 miles',
+    diagnosis:'Metastatic Melanoma', phase:'1st line',
+    matchTotal:7, matchStrong:2, matchPossible:5,
+    intake:[
+      ['Cancer type','Melanoma'],
+      ['Stage / spread','Spread to other parts of the body'],
+      ['Prior treatment','Surgery only'],
+      ['Relapsed / refractory','Not applicable — newly diagnosed'],
+      ['ECOG / activity','Fully active'],
+      ['Age / DOB','52 · 06/11/1974'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Seattle, WA (ZIP 98101)'],
+      ['Travel radius','Up to 100 miles'],
+      ['Recent labs','I don’t have them right now'],
+      ['HIV / Hep B-C / TB','Not tested / unknown'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'Combination checkpoint inhibitor therapy in advanced melanoma', nct:'NCT05276104', site:'Fred Hutchinson Cancer Center', fit:'strong', tags:['Phase III','Checkpoint inhibitor']},
+      {name:'BRAF/MEK inhibitor combination in BRAF-mutant melanoma', nct:'NCT04932187', site:'Seattle Cancer Care Alliance', fit:'strong', tags:['Phase II','BRAF/MEK']},
+      {name:'TIL (tumor-infiltrating lymphocyte) cell therapy trial', nct:'NCT05087643', site:'Fred Hutchinson Cancer Center', fit:'possible', tags:['Phase II','Cell therapy']}
+    ],
+    notes:''
+  },
+  linda:{
+    name:'Linda Osei', age:64, initials:'LO', status:'completed',
+    callLabel:'Completed · Jul 15, 2026', callSub:'30 min video call · Zoom',
+    location:'Atlanta, GA', travel:'Up to 25 miles',
+    diagnosis:'Colorectal Cancer', phase:'2nd line, metastatic',
+    matchTotal:9, matchStrong:3, matchPossible:6,
+    intake:[
+      ['Cancer type','Colorectal cancer'],
+      ['Stage / spread','Spread to other parts of the body (liver)'],
+      ['Prior treatment','Surgery, chemotherapy (FOLFOX)'],
+      ['Relapsed / refractory','Yes — stopped working after 5 months'],
+      ['ECOG / activity','Some symptoms but mostly active'],
+      ['Age / DOB','64 · 02/03/1962'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','Atlanta, GA (ZIP 30303)'],
+      ['Travel radius','Up to 25 miles'],
+      ['Recent labs','eGFR 71, ALT/AST slightly elevated'],
+      ['HIV / Hep B-C / TB','All negative'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'Anti-EGFR combination therapy for RAS wild-type CRC', nct:'NCT05043298', site:'Winship Cancer Institute', fit:'strong', tags:['Phase III','Anti-EGFR']},
+      {name:'Immunotherapy in MSI-high colorectal cancer', nct:'NCT04812765', site:'Emory Cancer Center', fit:'strong', tags:['Phase II','Immunotherapy']},
+      {name:'Novel ADC for refractory colorectal cancer', nct:'NCT05165432', site:'Winship Cancer Institute', fit:'strong', tags:['Phase I/II','ADC']}
+    ],
+    notes:'Went through all 9 matches. Patient is MSI-high per prior pathology report — strongly favors the immunotherapy trial (NCT04812765) at Emory, only 6 miles from home. Discussed liver-directed therapy as a bridging option while awaiting trial screening. Patient to call Emory coordinator this week; will follow up in 2 weeks.'
+  },
+  carlos:{
+    name:'Carlos Fernandez', age:69, initials:'CF', status:'upcoming',
+    callLabel:'Jul 31, 2026 · 11:00 AM ET', callSub:'30 min video call · Zoom',
+    location:'San Antonio, TX', travel:'Up to 50 miles',
+    diagnosis:'Metastatic Prostate Cancer', phase:'2nd line',
+    matchTotal:6, matchStrong:2, matchPossible:4,
+    intake:[
+      ['Cancer type','Prostate cancer'],
+      ['Stage / spread','Spread to other parts of the body (bone)'],
+      ['Prior treatment','Hormone therapy, radiation'],
+      ['Relapsed / refractory','Yes — stopped working after 14 months'],
+      ['ECOG / activity','Fully active'],
+      ['Age / DOB','69 · 08/17/1957'],
+      ['Pregnancy / breastfeeding','Does not apply'],
+      ['Location','San Antonio, TX (ZIP 78205)'],
+      ['Travel radius','Up to 50 miles'],
+      ['Recent labs','PSA 22.4 ng/mL, eGFR 66'],
+      ['HIV / Hep B-C / TB','All negative'],
+      ['Other trial in last 6mo','No']
+    ],
+    matches:[
+      {name:'PSMA-targeted radioligand therapy in mCRPC', nct:'NCT05219876', site:'South Texas Cancer Institute', fit:'strong', tags:['Phase III','PSMA','Radioligand']},
+      {name:'PARP inhibitor combination in BRCA-mutant prostate cancer', nct:'NCT04732109', site:'UT Health San Antonio', fit:'strong', tags:['Phase II','PARP inhibitor']}
+    ],
+    notes:''
+  }
+};
+
+let currentId = 'sarah';
+let queueFilter = 'all';
+
+// ── QUEUE LIST ───────────────────────────────────────────────────────────
+function statusBadge(status){
+  if(status==='upcoming') return '<span class="pi-badge upcoming">● Upcoming</span>';
+  if(status==='pending') return '<span class="pi-badge pending">● Pending</span>';
+  return '<span class="pi-badge completed">✓ Completed</span>';
+}
+
+function renderQueue(){
+  const list = document.getElementById('sbList');
+  list.innerHTML = '';
+  const ids = Object.keys(PATIENTS).filter(id => queueFilter==='all' || PATIENTS[id].status===queueFilter);
+  ids.forEach(id => {
+    const p = PATIENTS[id];
+    const card = document.createElement('div');
+    card.className = 'pi' + (id===currentId ? ' selected' : '');
+    card.onclick = () => selectPatient(id);
+    card.innerHTML = `
+      <div class="pi-top">
+        <div class="pi-av">${p.initials}</div>
+        <div>
+          <div class="pi-name">${p.name}</div>
+          <div class="pi-dx">${p.diagnosis}</div>
+        </div>
+      </div>
+      ${statusBadge(p.status)}
+      <div class="pi-meta">${p.callLabel}</div>
+    `;
+    list.appendChild(card);
+  });
+  const upcoming = Object.values(PATIENTS).filter(p=>p.status==='upcoming').length;
+  document.getElementById('queueSub').textContent = Object.keys(PATIENTS).length + ' patients · ' + upcoming + ' upcoming calls';
+}
+
+function filterQueue(f, el){
+  queueFilter = f;
+  document.querySelectorAll('.sb-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderQueue();
+}
+
+// ── MAIN PANEL ───────────────────────────────────────────────────────────
+function selectPatient(id){
+  currentId = id;
+  renderQueue();
+  renderMain();
+}
+
+function fitLabel(fit){
+  return fit==='strong' ? '<span class="match-fit strong">Strong fit</span>' : '<span class="match-fit possible">Possible fit</span>';
+}
+
+function renderMain(){
+  const p = PATIENTS[currentId];
+  const main = document.getElementById('mainPanel');
+
+  const intakeRows = p.intake.map(([k,v]) => `
+    <div class="intake-row">
+      <div class="intake-key">${k}</div>
+      <div class="intake-val">${v}</div>
+    </div>`).join('');
+
+  const matchCards = p.matches.map((m,i) => `
+    <div class="match-card" onclick="openTrialByIndex(${i})">
+      <div class="match-top">
+        <div class="match-title">${m.name}</div>
+        ${fitLabel(m.fit)}
+      </div>
+      <div class="match-meta">${m.site} · ${m.nct}</div>
+      <div class="match-tags">${m.tags.map(t=>`<span class="match-tag${t==='CAR-T'||t==='Bispecific'||t==='CD20+'?' blue':''}">${t}</span>`).join('')}</div>
+      <div class="match-view">View full study details →</div>
+    </div>`).join('');
+
+  const badgeClass = p.status;
+  const badgeText = p.status==='upcoming' ? '● Upcoming call' : p.status==='pending' ? '● Awaiting confirmation' : '✓ Consultation completed';
+
+  main.innerHTML = `
+    <div class="p-header">
+      <div class="ph-top">
+        <div>
+          <div class="ph-badges">
+            <span class="ph-badge ${badgeClass}">${badgeText}</span>
+            <span class="ph-badge phase">${p.phase}</span>
+          </div>
+          <div class="ph-title">${p.name}, ${p.age}</div>
+          <div class="ph-sub">${p.diagnosis} · ${p.location}</div>
+        </div>
+        <div class="ph-actions">
+          <button class="ph-btn" onclick="downloadSummary()">⬇ Download summary</button>
+          <button class="ph-btn" onclick="messagePatient()">✉ Message patient</button>
+          <button class="ph-btn primary" onclick="joinCall()">🎥 Join video call →</button>
+        </div>
+      </div>
+      <div class="ph-stats">
+        <div class="ph-stat">
+          <div class="ph-stat-label">Diagnosis</div>
+          <div class="ph-stat-val">${p.diagnosis.split('(')[0].trim()}</div>
+          <div class="ph-stat-sub">${p.phase}</div>
+        </div>
+        <div class="ph-stat">
+          <div class="ph-stat-label">Location</div>
+          <div class="ph-stat-val">${p.location}</div>
+          <div class="ph-stat-sub">${p.travel}</div>
+        </div>
+        <div class="ph-stat">
+          <div class="ph-stat-label">Call status</div>
+          <div class="ph-stat-val">${p.callLabel}</div>
+          <div class="ph-stat-sub">${p.callSub}</div>
+        </div>
+        <div class="ph-stat">
+          <div class="ph-stat-label">Total matches</div>
+          <div class="ph-stat-val green">${p.matchTotal} trials</div>
+          <div class="ph-stat-sub">${p.matchStrong} strong · ${p.matchPossible} possible</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-grid">
+      <div class="content-left">
+        <div class="section-label">AI intake summary</div>
+        <div class="intake-card">${intakeRows}</div>
+
+        <div class="section-label">Trial matches (${p.matches.length} shown of ${p.matchTotal})</div>
+        <div class="match-list">${matchCards}</div>
+      </div>
+
+      <div class="content-right">
+        <div class="call-box">
+          <div class="cbx-label">Consultation</div>
+          <div class="cbx-date">${p.callLabel}</div>
+          <div class="cbx-detail">${p.callSub}</div>
+          <div class="cbx-btn" onclick="joinCall()">Join call</div>
+          <div class="cbx-btn" onclick="rescheduleCall()">Reschedule</div>
+        </div>
+
+        <div class="notes-card">
+          <div class="notes-title">Consultation notes</div>
+          <div class="notes-sub">Private — visible only to the care team</div>
+          <textarea id="notesArea" placeholder="Write your notes from this patient's consultation…">${p.notes}</textarea>
+          <div class="notes-actions">
+            <button class="notes-btn primary" onclick="saveNotes()">Save notes</button>
+            <span class="notes-saved" id="notesSaved">✓ Saved</span>
+          </div>
+        </div>
+
+        <div class="widget">
+          <div class="widget-title">Patient snapshot</div>
+          <div class="widget-row"><span class="widget-key">Age</span><span class="widget-val">${p.age}</span></div>
+          <div class="widget-row"><span class="widget-key">Location</span><span class="widget-val">${p.location}</span></div>
+          <div class="widget-row"><span class="widget-key">Travel radius</span><span class="widget-val">${p.travel}</span></div>
+          <div class="widget-row"><span class="widget-key">Strong matches</span><span class="widget-val green">${p.matchStrong}</span></div>
+        </div>
+
+        <div class="contact-box">
+          <div class="cb-title">Care team</div>
+          <div class="cb-person">
+            <div class="cb-av">ER</div>
+            <div><div class="cb-name">Dr. Elena Reyes</div><div class="cb-role">Clinical Oncologist (you)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disc">This dashboard displays patient-reported intake data and AI-generated trial matches for physician review only. It does not confirm eligibility or replace clinical judgment. Always verify trial criteria directly with the study site before making recommendations.</div>
+  `;
+}
+
+function saveNotes(){
+  const val = document.getElementById('notesArea').value;
+  PATIENTS[currentId].notes = val;
+  const el = document.getElementById('notesSaved');
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 1800);
+}
+function openTrialByIndex(i){
+  const p = PATIENTS[currentId];
+  const m = p.matches[i];
+  const params = new URLSearchParams({
+    nct: m.nct, title: m.name, site: m.site, tags: m.tags.join(','), fit: m.fit,
+    patientName: p.name, patientDx: p.diagnosis, patientId: currentId
+  });
+  window.location.href = 'trial.html?' + params.toString();
+}
+function joinCall(){ alert('In the full product: this launches the video call room for ' + PATIENTS[currentId].name + '.'); }
+function rescheduleCall(){ window.location.href = 'calendar.html?patient=' + currentId; }
+function downloadSummary(){ alert('In the full product: this downloads a PDF of ' + PATIENTS[currentId].name + "'s intake + match summary."); }
+function messagePatient(){ alert('In the full product: this opens a secure message thread with ' + PATIENTS[currentId].name + '.'); }
+
+const initialPatient = new URLSearchParams(window.location.search).get('patient');
+if(initialPatient && PATIENTS[initialPatient]) currentId = initialPatient;
+
+renderQueue();
+renderMain();
+</script>
+</body>
+</html>

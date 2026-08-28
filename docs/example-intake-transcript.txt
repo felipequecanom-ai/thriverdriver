@@ -1,0 +1,188 @@
+THRIVERDRIVER — EXAMPLE AI INTAKE CONVERSATION
+================================================
+Source: index.html — the 12-question sequence is defined in the SYSTEM
+prompt (sent to the Claude API via netlify/functions/claude.js) and
+mirrored in the deterministic fallbackMsg() used when that call fails,
+so this exact question order holds either way.
+
+Bot persona: "Dr. Alex, AI Clinical Navigator" (despite the name, no real
+physician is present during this chat — a human doctor only enters the
+picture at the booking/consultation step later in the flow).
+
+Each question below also lists the quick-reply chip options shown under
+that message (QR_MAP in index.html) where the screen offers them. The
+patient can always type a free-text answer instead of tapping a chip.
+
+Sample patient used below: "Sarah Martinez" — the same fictional patient
+already used throughout the prototype's mock data (doctor.html, trial.html,
+tracker.html), so this transcript lines up with what you'll see on those
+other screens.
+------------------------------------------------------------------------
+
+[Q1 — Diagnosis]
+Dr. Alex:
+  Hello! I'm Dr. Alex, your AI Clinical Navigator at ThriverDriver. I'm
+  here to help you find clinical trials that may match your situation —
+  this should take about 7 minutes.
+
+  To start: what type of cancer have you been diagnosed with?
+  (quick replies: none — free text only)
+
+Sarah (typed):
+  DLBCL — diffuse large B-cell lymphoma
+
+------------------------------------------------------------------------
+
+[Q2 — Stage / spread]
+Dr. Alex:
+  Thank you for sharing that. Could you tell me more about the stage —
+  has the cancer stayed in one area, spread to nearby areas, or moved to
+  other parts of your body?
+  (quick replies: Localized (early stage) / Spread to nearby areas /
+   Spread to other parts of body / Not sure)
+
+Sarah (tapped quick reply):
+  Spread to nearby areas
+
+------------------------------------------------------------------------
+
+[Q3 — Prior treatment]
+Dr. Alex:
+  Understood. Now I'd like to know about any treatments you've received
+  so far — things like surgery, chemotherapy, radiation, or
+  immunotherapy. What have you had?
+  (quick replies: Surgery / Chemotherapy / Radiation / Immunotherapy /
+   Targeted therapy / None yet)
+
+Sarah (typed):
+  R-CHOP chemotherapy, completed in 2025
+
+------------------------------------------------------------------------
+
+[Q4 — Relapsed / refractory]
+Dr. Alex:
+  Got it. Has your treatment ever stopped working, or has the cancer
+  come back after a period of improvement?
+  (quick replies: Yes — came back / Yes — stopped working /
+   No — still on first treatment / Not sure)
+
+Sarah (tapped quick reply):
+  Yes — came back
+
+------------------------------------------------------------------------
+
+[Q5 — ECOG / daily activity]
+Dr. Alex:
+  Thank you. How would you describe your energy levels and daily
+  activity right now?
+  (quick replies: Fully active / Some symptoms but mostly active /
+   In bed less than half the day / Mostly in bed)
+
+Sarah (tapped quick reply):
+  Some symptoms but mostly active
+
+------------------------------------------------------------------------
+
+[Q6 — Age / DOB]
+Dr. Alex:
+  That helps. Could you share your age or date of birth? Most trials
+  have specific age requirements.
+  (quick replies: none — free text only)
+
+Sarah (typed):
+  42, born 03/14/1984
+
+------------------------------------------------------------------------
+
+[Q7 — Pregnancy / breastfeeding]
+Dr. Alex:
+  Thank you. Are you currently pregnant or breastfeeding, or does that
+  not apply to you?
+  (quick replies: No / Yes — pregnant / Yes — breastfeeding /
+   Doesn't apply to me)
+
+Sarah (tapped quick reply):
+  Doesn't apply to me
+
+------------------------------------------------------------------------
+
+[Q8 — Location]
+Dr. Alex:
+  Perfect. What ZIP code or city are you located in? This helps us find
+  trials with sites near you.
+  (quick replies: none — free text only)
+
+Sarah (typed):
+  Philadelphia, PA — 19104
+
+------------------------------------------------------------------------
+
+[Q9 — Travel radius]
+Dr. Alex:
+  And how far would you be willing to travel for trial visits?
+  (quick replies: Up to 25 miles / Up to 50 miles / Up to 100 miles /
+   Willing to travel further)
+
+Sarah (tapped quick reply):
+  Up to 50 miles
+
+------------------------------------------------------------------------
+
+[Q10 — Recent labs (optional)]
+Dr. Alex:
+  Almost done! Do you have any recent blood test results with you —
+  things like kidney or liver values? You can skip this if you don't.
+  (quick replies: I have them / I don't have them right now / Skip this)
+
+Sarah (typed, after tapping "I have them"):
+  eGFR 84, ALT/AST normal
+
+------------------------------------------------------------------------
+
+[Q11 — Infectious disease screening]
+Dr. Alex:
+  One more: have you been tested for HIV, hepatitis B or C, or
+  tuberculosis? And if so, do you know the result?
+  (quick replies: All negative / One or more positive /
+   Not tested / don't know)
+
+Sarah (tapped quick reply):
+  All negative
+
+------------------------------------------------------------------------
+
+[Q12 — Concurrent trial enrollment]
+Dr. Alex:
+  Last question: are you currently enrolled in any other clinical trial?
+  (quick replies: No / Yes — currently enrolled / Yes — but it ended)
+
+Sarah (tapped quick reply):
+  No
+
+------------------------------------------------------------------------
+
+[Completion]
+Dr. Alex:
+  Thank you — I have everything I need. I'm calculating your matches
+  now.
+
+  (progress bar reaches "Complete" — Step 12 of 12)
+
+Dr. Alex (follow-up bubble, ~0.6–0.8s later):
+  Your match summary is ready — 11 potential trial matches found based
+  on your profile.
+  [ See all my matches → ]   <- button, opens the results screen
+
+------------------------------------------------------------------------
+WHAT HAPPENS WITH THIS DATA
+------------------------------------------------------------------------
+- None of these 12 answers are sent anywhere as structured data today —
+  the whole exchange is just chat history passed back to the Claude API
+  as context for the next message (see history[] in index.html).
+- The "11 matches" and the match-quality breakdown (4 strong / 7 possible)
+  are hardcoded, not computed from these answers — see results screen
+  in index.html (#s-results).
+- A version of this same 12-question shape (relabeled) reappears as the
+  static "AI intake summary" table on doctor.html for each mock patient,
+  and again (trimmed) as PATIENTS_MINI in trial.html. They're written
+  independently right now — see README.md's "Current mock data" table.

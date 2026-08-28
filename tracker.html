@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThriverDriver — My Trials</title>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+/* PAGE LAYOUT */
+.page-layout{display:flex;flex:1;overflow:hidden;border-top:1px solid var(--gray-100)}
+
+/* LEFT SIDEBAR - TRIALS LIST */
+.sb{width:300px;background:var(--white);border-right:1px solid var(--gray-100);display:flex;flex-direction:column;flex-shrink:0}
+.sb-header{padding:20px 20px 15px;border-bottom:1px solid var(--gray-100);flex-shrink:0}
+.sb-title{font-size:15px;font-weight:700;color:var(--gray-900);margin-bottom:3px}
+.sb-sub{font-size:12px;color:var(--gray-400)}
+.sb-list{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sb-list::-webkit-scrollbar{width:3px}
+.sb-list::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:3px}
+
+.ti{border:1px solid var(--gray-100);border-radius:var(--r12);padding:15px;display:flex;flex-direction:column;gap:6px;cursor:pointer;position:relative;transition:all .12s}
+.ti.selected{background:var(--gray-50);border-color:var(--gray-900)}
+.ti-dot{position:absolute;top:14px;right:14px;width:8px;height:8px;border-radius:4px}
+.ti-dot.green{background:var(--green)}
+.ti-dot.blue{background:var(--blue)}
+.ti-dot.yellow{background:#F0C040}
+.ti-dot.gray{background:var(--gray-300)}
+.ti-badge{display:inline-flex;padding:4px 8px;border-radius:10px;font-size:9px;font-weight:700}
+.ti-badge.active{background:var(--green-l);color:var(--green)}
+.ti-badge.screening{background:var(--blue-l);color:var(--blue)}
+.ti-badge.pending{background:var(--yellow-l);color:var(--yellow)}
+.ti-badge.done{background:var(--gray-100);color:var(--gray-500)}
+.ti-name{font-size:13px;font-weight:700;color:var(--gray-900);line-height:1.3}
+.ti-site{font-size:11px;color:var(--gray-400);margin-top:1px}
+.ti-prog-row{display:flex;align-items:center;gap:7px;margin-top:2px}
+.ti-track{flex:1;height:3px;background:var(--gray-200);border-radius:2px;overflow:hidden}
+.ti-fill{height:100%;border-radius:2px}
+.ti-fill.green{background:var(--green)}
+.ti-fill.blue{background:var(--blue)}
+.ti-fill.yellow{background:#F0C040}
+.ti-pct{font-size:10px;font-weight:700;color:var(--gray-500);white-space:nowrap}
+.ti-pct.done-pct{color:var(--green)}
+.sb-add{padding:0 12px 16px;flex-shrink:0}
+.sb-add-inner{border:1px dashed var(--gray-200);border-radius:var(--r12);padding:13px;text-align:center;cursor:pointer}
+.sb-add-txt{font-size:12px;color:var(--gray-400)}
+.upload-btn{font-size:11px;font-weight:600;padding:8px 12px;border-radius:var(--r8);background:var(--gray-900);color:var(--white);border:none;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.upload-btn:hover{opacity:.88}
+
+/* UPLOAD MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(26,26,24,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal-overlay.show{display:flex}
+.modal-box{background:var(--white);border-radius:var(--r16);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;padding:26px}
+.modal-title{font-size:17px;font-weight:700;color:var(--gray-900);margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--gray-400);margin-bottom:20px;line-height:1.5}
+.modal-field{margin-bottom:14px}
+.modal-label{font-size:12px;font-weight:500;color:var(--gray-700);margin-bottom:5px;display:block}
+.modal-input,.modal-select,.modal-textarea{width:100%;padding:10px 12px;border:1.5px solid var(--gray-200);border-radius:var(--r8);font-size:13px;font-family:var(--font);color:var(--gray-900);outline:none;background:var(--white)}
+.modal-input:focus,.modal-select:focus,.modal-textarea:focus{border-color:var(--gray-700)}
+.modal-textarea{resize:vertical;min-height:64px;line-height:1.5}
+.modal-row{display:flex;gap:10px}
+.modal-row .modal-field{flex:1;min-width:0}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-btn{flex:1;padding:11px;border-radius:var(--r8);font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--font)}
+.modal-btn.outline{background:var(--white);color:var(--gray-700);border:1.5px solid var(--gray-200)}
+.modal-btn.primary{background:var(--gray-900);color:var(--white)}
+.modal-success{display:none;text-align:center;padding:10px 0}
+.modal-success.show{display:block}
+.modal-success-icon{width:56px;height:56px;border-radius:50%;background:var(--green-l);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:24px;margin:0 auto 14px;font-weight:700}
+
+/* MAIN CONTENT */
+.main{flex:1;background:var(--bg);display:flex;flex-direction:column;overflow-y:auto}
+.main::-webkit-scrollbar{width:4px}
+.main::-webkit-scrollbar-thumb{background:var(--gray-200);border-radius:4px}
+
+/* TRIAL HEADER */
+.trial-header{background:var(--white);border-bottom:1px solid var(--gray-100);padding:24px 36px;flex-shrink:0}
+.th-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.th-badges{display:flex;gap:7px;margin-bottom:10px}
+.th-badge{display:inline-flex;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.th-badge.active{background:var(--green-l);color:var(--green)}
+.th-badge.phase{background:var(--gray-100);border:1px solid var(--gray-200);color:var(--gray-500)}
+.th-badge.enrolled{background:var(--gray-900);color:var(--white)}
+.th-title{font-size:20px;font-weight:700;color:var(--gray-900);line-height:1.2;margin-bottom:6px}
+.th-sponsor{font-size:12px;color:var(--gray-400)}
+.th-actions{display:flex;gap:8px;flex-shrink:0}
+.th-btn{font-size:12px;padding:9px 15px;border:1px solid var(--gray-200);border-radius:var(--r8);color:var(--gray-700);background:var(--white);cursor:pointer}
+.th-btn.primary{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+
+/* STATS ROW */
+.th-stats{background:var(--gray-50);border:1px solid var(--gray-100);border-radius:var(--r12);overflow:hidden;display:flex}
+.th-stat{flex:1;padding:12px 16px;border-right:1px solid var(--gray-100)}
+.th-stat:last-child{border-right:none}
+.th-stat-label{font-size:10px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.th-stat-val{font-size:16px;font-weight:700;color:var(--gray-900);letter-spacing:-.01em;margin-bottom:1px}
+.th-stat-val.green{color:var(--green)}
+.th-stat-sub{font-size:11px;color:var(--gray-400)}
+
+/* CONTENT GRID */
+.content-grid{display:flex;flex:1}
+.content-left{flex:1;border-right:1px solid var(--gray-100);overflow-y:auto}
+.content-right{width:260px;padding:20px;display:flex;flex-direction:column;gap:12px;flex-shrink:0}
+
+/* STAGE BAR */
+.tracker-section{padding:28px 36px}
+.section-label{font-size:11px;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.88px;margin-bottom:20px}
+.stage-bar{display:flex;align-items:flex-start;position:relative;margin-bottom:28px}
+.stage-bar::before{content:'';position:absolute;top:18px;left:0;right:0;height:3px;background:var(--gray-200);z-index:0}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+.stage-line-l,.stage-line-r{position:absolute;top:18px;height:3px;z-index:0}
+.stage-line-l{left:0;width:50%}
+.stage-line-r{right:0;width:50%}
+.stage-line-l.done,.stage-line-r.done{background:var(--green)}
+.stage-line-l.gray,.stage-line-r.gray{background:var(--gray-200)}
+.stage-dot-wrap{height:48px;display:flex;align-items:flex-start;justify-content:center;margin-bottom:10px}
+.stage-dot{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;position:relative;z-index:2}
+.stage-dot.done{background:var(--green);color:var(--white);font-size:16px}
+.stage-dot.active{background:var(--white);border:3px solid var(--gray-900);color:var(--gray-900);box-shadow:0 0 0 4px rgba(26,26,24,.08)}
+.stage-dot.upcoming{background:var(--white);border:3px solid var(--gray-200);color:var(--gray-400)}
+.stage-label{font-size:12px;font-weight:700;color:var(--gray-900);text-align:center;margin-bottom:2px}
+.stage-label.upcoming{color:var(--gray-400);font-weight:400}
+.stage-date{font-size:10px;color:var(--gray-400);text-align:center}
+.stage-date.now{color:var(--green);font-weight:700}
+
+/* STATUS CARD */
+.status-card{background:var(--white);border:1px solid var(--gray-100);border-left:4px solid var(--green);border-radius:var(--r16);padding:22px 24px;margin-bottom:0}
+.sc-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sc-icon{width:40px;height:40px;border-radius:50%;background:var(--green-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.sc-label{font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px}
+.sc-title{font-size:15px;font-weight:700;color:var(--gray-900)}
+.sc-body{font-size:13px;color:var(--gray-900);line-height:1.6;margin-bottom:14px}
+.sc-actions{display:flex;gap:8px}
+.sc-btn{font-size:12px;padding:9px 15px;border:1px solid var(--gray-200);border-radius:var(--r8);color:var(--gray-700);background:var(--white);cursor:pointer}
+.sc-btn.primary{background:var(--gray-900);color:var(--white);border-color:var(--gray-900)}
+
+/* TIMELINE */
+.timeline-section{padding:0 36px 48px}
+.timeline{position:relative;padding-left:28px;display:flex;flex-direction:column;gap:20px}
+.timeline::before{content:'';position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--gray-200)}
+.tl-item{position:relative}
+.tl-dot{position:absolute;left:-28px;top:4px;width:16px;height:16px;border-radius:50%;border:2px solid var(--white);z-index:1}
+.tl-dot.done{background:var(--green)}
+.tl-dot.active{background:var(--gray-900);box-shadow:0 0 0 3px rgba(26,26,24,.12)}
+.tl-dot.upcoming{background:var(--gray-300)}
+.tl-card{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:15px 17px;display:flex;flex-direction:column;gap:6px}
+.tl-card.active{border-color:var(--gray-700);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.tl-card.dim{opacity:.65}
+.tl-card-top{display:flex;justify-content:space-between;align-items:flex-start}
+.tl-card-title{font-size:13px;font-weight:700;color:var(--gray-900);line-height:1.3}
+.tl-card-date{font-size:11px;color:var(--gray-400);white-space:nowrap;margin-left:12px;flex-shrink:0}
+.tl-card-body{font-size:12px;color:var(--gray-500);line-height:1.5}
+.tl-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px}
+.tl-tag{font-size:10px;padding:3px 7px;border-radius:6px}
+.tl-tag.dark{background:var(--gray-900);color:var(--white)}
+.tl-tag.blue{background:var(--blue-l);color:var(--blue)}
+.tl-tag.green{background:var(--green-l);color:var(--green)}
+.tl-tag.gray{background:var(--gray-100);color:var(--gray-500)}
+.tl-tag.yellow{background:var(--yellow-l);color:var(--yellow)}
+
+/* RIGHT WIDGETS */
+.next-visit{background:var(--gray-900);border-radius:var(--r12);padding:16px;color:var(--white)}
+.nv-label{font-size:10px;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.nv-date{font-size:20px;font-weight:700;color:var(--white);letter-spacing:-.02em;margin-bottom:3px}
+.nv-detail{font-size:12px;color:rgba(255,255,255,.6);line-height:1.4;margin-bottom:12px}
+.nv-btn{display:block;text-align:center;font-size:12px;padding:10px 9px;border-radius:var(--r8);background:rgba(255,255,255,.12);color:var(--white);border:1px solid rgba(255,255,255,.2);cursor:pointer;margin-bottom:6px}
+.alert-box{background:var(--yellow-l);border:1px solid #FFE082;border-radius:var(--r12);padding:14px}
+.ab-head{display:flex;gap:8px;align-items:flex-start;margin-bottom:5px}
+.ab-icon{font-size:16px;flex-shrink:0;margin-top:2px}
+.ab-title{font-size:12px;font-weight:700;color:var(--gray-900)}
+.ab-body{font-size:11px;color:var(--gray-700);line-height:1.5;margin-bottom:8px}
+.ab-link{font-size:11px;font-weight:700;color:var(--yellow);text-decoration:underline;cursor:pointer}
+.widget{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:16px}
+.widget-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+.widget-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--gray-100);font-size:12px}
+.widget-row:last-child{border-bottom:none}
+.widget-key{color:var(--gray-500)}
+.widget-val{font-weight:700;color:var(--gray-900);text-align:right;max-width:55%}
+.widget-val.green{color:var(--green)}
+.contact-box{background:var(--white);border:1px solid var(--gray-100);border-radius:var(--r12);padding:15px}
+.cb-title{font-size:11px;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.7px;margin-bottom:10px}
+.cb-person{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cb-av{width:32px;height:32px;border-radius:50%;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gray-500);flex-shrink:0}
+.cb-name{font-size:12px;font-weight:700;color:var(--gray-900)}
+.cb-role{font-size:11px;color:var(--gray-400)}
+.cb-btns{display:flex;gap:6px}
+.cb-btn{flex:1;text-align:center;font-size:11px;padding:8px 7px;border:1px solid var(--gray-200);border-radius:var(--r8);color:var(--gray-700);background:var(--white);cursor:pointer}
+
+/* DISC */
+.disc{background:var(--white);border-top:1px solid var(--gray-100);padding:14px 36px;font-size:10px;color:var(--gray-400);line-height:1.5;flex-shrink:0}
+
+@media (max-width:1000px){
+  .content-grid{flex-direction:column}
+  .content-right{width:auto;flex-direction:row;flex-wrap:wrap}
+  .content-right>*{flex:1;min-width:220px}
+}
+@media (max-width:768px){
+  .nav{padding:0 16px;gap:14px}
+  .nav-link{display:none}
+  .sidenav{display:none}
+  .page-layout{flex-direction:column}
+  .sb{width:100%;max-height:280px}
+  .trial-header{padding:18px}
+  .tracker-section,.timeline-section{padding:20px 18px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="logo" href="index.html">Thriver<em>Driver</em></a>
+  <a class="nav-link" href="trials.html">Find trials</a>
+  <a class="nav-link" href="#">Community</a>
+  <a class="nav-link" href="doctor.html">Doctor portal</a>
+  <a class="nav-link" href="#">About</a>
+  <a class="nav-btn" href="index.html">Sign in</a>
+  <a class="nav-btn primary" href="index.html">Start matching</a>
+</nav>
+
+<div class="body-layout">
+  <!-- SIDENAV -->
+  <div class="sidenav">
+    <div class="sidenav-list">
+      <div class="sn-search">
+        <div style="font-size:18px;color:var(--gray-mid)">🔍</div>
+        <div class="sn-label">Search</div>
+      </div>
+      <a class="sn-item" href="#"><div style="font-size:18px;color:var(--gray-mid)">🏠</div><div class="sn-label">Home</div></a>
+      <a class="sn-item" href="#"><div style="font-size:18px;color:var(--gray-mid)">📌</div><div class="sn-label">Saved trials</div></a>
+      <a class="sn-item on" href="tracker.html"><div style="font-size:18px;color:var(--gray-mid)">📋</div><div class="sn-label">My trials</div></a>
+      <a class="sn-item" href="#"><div style="font-size:18px;color:var(--gray-mid)">❓</div><div class="sn-label">Support</div></a>
+      <a class="sn-item" href="#"><div style="font-size:18px;color:var(--gray-mid)">⚙️</div><div class="sn-label">Settings</div></a>
+    </div>
+  </div>
+
+  <!-- PAGE LAYOUT -->
+  <div class="page-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <div class="sb">
+      <div class="sb-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+        <div>
+          <div class="sb-title">My Trial Applications</div>
+          <div class="sb-sub">3 active · 1 completed</div>
+        </div>
+        <button class="upload-btn" onclick="openUploadModal()">+ Upload trial</button>
+      </div>
+      <div class="sb-list" id="sbList">
+        <!-- Trial 1 active selected -->
+        <div class="ti selected">
+          <div class="ti-dot green"></div>
+          <span class="ti-badge active">● Active</span>
+          <div class="ti-name">Anti-CD20 combination for relapsed DLBCL</div>
+          <div class="ti-site">Memorial Cancer Center · Cycle 3 of 6</div>
+          <div class="ti-prog-row">
+            <div class="ti-track"><div class="ti-fill green" style="width:48%"></div></div>
+            <span class="ti-pct">48% complete</span>
+          </div>
+        </div>
+        <!-- Trial 2 screening -->
+        <div class="ti">
+          <div class="ti-dot blue"></div>
+          <span class="ti-badge screening">● Screening</span>
+          <div class="ti-name">CAR-T cell therapy for refractory large B-cell lymphoma</div>
+          <div class="ti-site">Jefferson Oncology Institute · Awaiting results</div>
+          <div class="ti-prog-row">
+            <div class="ti-track"><div class="ti-fill blue" style="width:15%"></div></div>
+            <span class="ti-pct">15% complete</span>
+          </div>
+        </div>
+        <!-- Trial 3 pending -->
+        <div class="ti">
+          <div class="ti-dot yellow"></div>
+          <span class="ti-badge pending">● Pending</span>
+          <div class="ti-name">BTK inhibitor for relapsed B-cell lymphoma</div>
+          <div class="ti-site">University Medical Center · Application sent</div>
+          <div class="ti-prog-row">
+            <div class="ti-track"><div class="ti-fill yellow" style="width:5%"></div></div>
+            <span class="ti-pct">Applied</span>
+          </div>
+        </div>
+        <!-- Trial 4 completed -->
+        <div class="ti" style="opacity:.6">
+          <div class="ti-dot gray"></div>
+          <span class="ti-badge done">✓ Completed</span>
+          <div class="ti-name">PD-1 checkpoint inhibitor study in lymphoma</div>
+          <div class="ti-site">Northside Cancer Center · Ended Jun 2025</div>
+          <div class="ti-prog-row">
+            <div class="ti-track"><div class="ti-fill green" style="width:100%"></div></div>
+            <span class="ti-pct done-pct">✓ Done</span>
+          </div>
+        </div>
+      </div>
+      <div class="sb-add">
+        <a class="sb-add-inner" href="trials.html" style="display:block;text-decoration:none">
+          <div class="sb-add-txt">+ Find more trials to apply to</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+      <!-- TRIAL HEADER -->
+      <div class="trial-header">
+        <div class="th-top">
+          <div>
+            <div class="th-badges">
+              <span class="th-badge active">● Active — Cycle 3</span>
+              <span class="th-badge phase">Phase II</span>
+              <span class="th-badge enrolled">You are enrolled</span>
+            </div>
+            <div class="th-title">Anti-CD20 combination therapy for relapsed or<br>refractory diffuse large B-cell lymphoma</div>
+            <div class="th-sponsor">Sponsored by Genentech · NCT04812340 · Memorial Cancer Center</div>
+          </div>
+          <div class="th-actions">
+            <button class="th-btn">Share with doctor</button>
+            <button class="th-btn">Download summary</button>
+            <button class="th-btn primary">Contact site →</button>
+          </div>
+        </div>
+        <div class="th-stats">
+          <div class="th-stat">
+            <div class="th-stat-label">Started</div>
+            <div class="th-stat-val">Mar 4, 2025</div>
+            <div class="th-stat-sub">4 months ago</div>
+          </div>
+          <div class="th-stat">
+            <div class="th-stat-label">Current stage</div>
+            <div class="th-stat-val">Cycle 3 / 6</div>
+            <div class="th-stat-sub">Treatment ongoing</div>
+          </div>
+          <div class="th-stat">
+            <div class="th-stat-label">Next visit</div>
+            <div class="th-stat-val">Jul 22, 2026</div>
+            <div class="th-stat-sub">In 5 days</div>
+          </div>
+          <div class="th-stat">
+            <div class="th-stat-label">Overall progress</div>
+            <div class="th-stat-val green">48%</div>
+            <div class="th-stat-sub">Est. completion Dec 2026</div>
+          </div>
+          <div class="th-stat">
+            <div class="th-stat-label">Visits completed</div>
+            <div class="th-stat-val">9 of 18</div>
+            <div class="th-stat-sub">No missed visits</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTENT GRID -->
+      <div class="content-grid">
+        <div class="content-left">
+          <!-- STAGE BAR -->
+          <div class="tracker-section">
+            <div class="section-label">Trial stages — where you are now</div>
+            <div class="stage-bar">
+              <!-- Stage 1: Application -->
+              <div class="stage">
+                <div class="stage-line-l done" style="left:50%;width:50%"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot done">✓</div></div>
+                <div class="stage-label">Application</div>
+                <div class="stage-date">Feb 18, 2025</div>
+              </div>
+              <!-- Stage 2: Screening -->
+              <div class="stage">
+                <div class="stage-line-l done"></div>
+                <div class="stage-line-r done"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot done">✓</div></div>
+                <div class="stage-label">Screening</div>
+                <div class="stage-date">Feb 28, 2025</div>
+              </div>
+              <!-- Stage 3: Enrolled -->
+              <div class="stage">
+                <div class="stage-line-l done"></div>
+                <div class="stage-line-r done"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot done">✓</div></div>
+                <div class="stage-label">Enrolled</div>
+                <div class="stage-date">Mar 4, 2025</div>
+              </div>
+              <!-- Stage 4: Treatment ACTIVE -->
+              <div class="stage">
+                <div class="stage-line-l done"></div>
+                <div class="stage-line-r gray"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot active">●</div></div>
+                <div class="stage-label">Treatment</div>
+                <div class="stage-date now">Now · Cycle 3/6</div>
+              </div>
+              <!-- Stage 5: Mid-assessment -->
+              <div class="stage">
+                <div class="stage-line-l gray"></div>
+                <div class="stage-line-r gray"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot upcoming">○</div></div>
+                <div class="stage-label upcoming">Mid-assessment</div>
+                <div class="stage-date">Sep 2026 (est.)</div>
+              </div>
+              <!-- Stage 6: Final follow-up -->
+              <div class="stage">
+                <div class="stage-line-l gray"></div>
+                <div class="stage-line-r gray"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot upcoming">○</div></div>
+                <div class="stage-label upcoming">Final follow-up</div>
+                <div class="stage-date">Dec 2026 (est.)</div>
+              </div>
+              <!-- Stage 7: Results -->
+              <div class="stage">
+                <div class="stage-line-l gray" style="left:0;width:50%"></div>
+                <div class="stage-dot-wrap"><div class="stage-dot upcoming">○</div></div>
+                <div class="stage-label upcoming">Results shared</div>
+                <div class="stage-date">Q1 2027 (est.)</div>
+              </div>
+            </div>
+
+            <!-- STATUS CARD -->
+            <div class="status-card">
+              <div class="sc-top">
+                <div class="sc-icon">●</div>
+                <div>
+                  <div class="sc-label">● You are here — Treatment phase</div>
+                  <div class="sc-title">Cycle 3 of 6 — Infusion + monitoring</div>
+                </div>
+              </div>
+              <div class="sc-body">You received your Cycle 3 infusion on July 8. Your next visit on July 22 includes a blood draw and safety check. If your results look stable, Cycle 4 will be scheduled for early August. You have completed 9 of 18 planned visits with no missed appointments.</div>
+              <div class="sc-actions">
+                <button class="sc-btn">View visit details</button>
+                <button class="sc-btn">Download my records</button>
+                <button class="sc-btn primary">Confirm July 22 visit →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TIMELINE -->
+          <div class="timeline-section">
+            <div class="section-label">Visit history & upcoming schedule</div>
+            <div class="timeline">
+              <!-- Upcoming -->
+              <div class="tl-item">
+                <div class="tl-dot active"></div>
+                <div class="tl-card active">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Cycle 3 — Safety check & blood draw</div>
+                    <div class="tl-card-date">Jul 22, 2026 · 9:00 AM</div>
+                  </div>
+                  <div class="tl-card-body">Memorial Cancer Center · Dr. Rodriguez. Bring your symptom diary. Expected duration: 90 minutes. No food restriction required.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag dark">Upcoming · 5 days</span>
+                    <span class="tl-tag blue">Blood draw</span>
+                    <span class="tl-tag blue">Safety assessment</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Cycle 3 infusion -->
+              <div class="tl-item">
+                <div class="tl-dot done"></div>
+                <div class="tl-card">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Cycle 3 — Infusion day</div>
+                    <div class="tl-card-date">Jul 8, 2026</div>
+                  </div>
+                  <div class="tl-card-body">Infusion administered. Duration: 3h 20min. No adverse reactions reported during infusion. Mild fatigue noted in 48h follow-up call.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag green">✓ Completed</span>
+                    <span class="tl-tag gray">Infusion</span>
+                    <span class="tl-tag yellow">Mild fatigue noted</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Cycle 2 safety check -->
+              <div class="tl-item">
+                <div class="tl-dot done"></div>
+                <div class="tl-card">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Cycle 2 — Mid-cycle safety check</div>
+                    <div class="tl-card-date">Jun 24, 2026</div>
+                  </div>
+                  <div class="tl-card-body">Blood draw results within acceptable range. eGFR 78 (above minimum threshold of 40). ALT/AST normal. No dose adjustment required.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag green">✓ Completed</span>
+                    <span class="tl-tag gray">Blood draw</span>
+                    <span class="tl-tag green">All values normal</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Cycle 2 infusion -->
+              <div class="tl-item">
+                <div class="tl-dot done"></div>
+                <div class="tl-card">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Cycle 2 — Infusion day</div>
+                    <div class="tl-card-date">Jun 17, 2026</div>
+                  </div>
+                  <div class="tl-card-body">Second infusion completed without incident. Duration: 3h 05min. Patient tolerated well. No immediate adverse reactions.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag green">✓ Completed</span>
+                    <span class="tl-tag gray">Infusion</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Cycle 4 upcoming -->
+              <div class="tl-item">
+                <div class="tl-dot upcoming"></div>
+                <div class="tl-card dim">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Cycle 4 — Infusion day</div>
+                    <div class="tl-card-date">~Aug 5, 2026 (est.)</div>
+                  </div>
+                  <div class="tl-card-body">Pending Cycle 3 safety check results. Date will be confirmed by the study coordinator after your July 22 visit.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag gray">Pending confirmation</span>
+                    <span class="tl-tag gray">Infusion</span>
+                  </div>
+                </div>
+              </div>
+              <!-- Mid-trial assessment -->
+              <div class="tl-item">
+                <div class="tl-dot upcoming"></div>
+                <div class="tl-card dim">
+                  <div class="tl-card-top">
+                    <div class="tl-card-title">Mid-trial assessment — Imaging + full panel</div>
+                    <div class="tl-card-date">~Sep 2026 (est.)</div>
+                  </div>
+                  <div class="tl-card-body">PET/CT scan + comprehensive blood panel. This is the key checkpoint where the study team evaluates your response to treatment so far.</div>
+                  <div class="tl-tags">
+                    <span class="tl-tag gray">Imaging</span>
+                    <span class="tl-tag blue">Key checkpoint</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="disc">ThriverDriver displays information provided by your trial site. This is not a medical record. Always confirm visit details and clinical decisions directly with your study coordinator. Not medical advice.</div>
+        </div>
+
+        <!-- RIGHT WIDGETS -->
+        <div class="content-right">
+          <div class="next-visit">
+            <div class="nv-label">Next visit</div>
+            <div class="nv-date">Tuesday, Jul 22</div>
+            <div class="nv-detail">Memorial Cancer Center<br>9:00 AM · Dr. Rodriguez<br>Blood draw + safety check · ~90 min</div>
+            <div class="nv-btn">Add to calendar</div>
+            <div class="nv-btn">Get directions</div>
+          </div>
+          <div class="alert-box">
+            <div class="ab-head"><div class="ab-icon">⚠</div><div class="ab-title">Symptom to report</div></div>
+            <div class="ab-body">Mild fatigue was noted after Cycle 3. Please track daily energy levels in your symptom diary before your July 22 visit.</div>
+            <div class="ab-link">Open symptom diary →</div>
+          </div>
+          <div class="widget">
+            <div class="widget-title">Trial snapshot</div>
+            <div class="widget-row"><span class="widget-key">Phase</span><span class="widget-val">Phase II</span></div>
+            <div class="widget-row"><span class="widget-key">Treatment</span><span class="widget-val">Anti-CD20 + inhibitor</span></div>
+            <div class="widget-row"><span class="widget-key">Cycle frequency</span><span class="widget-val">Every 3 weeks</span></div>
+            <div class="widget-row"><span class="widget-key">Placebo arm</span><span class="widget-val green">None — all active</span></div>
+            <div class="widget-row"><span class="widget-key">Compensation</span><span class="widget-val">Travel reimbursed</span></div>
+            <div class="widget-row"><span class="widget-key">NCT number</span><span class="widget-val" style="font-size:10px">NCT04812340</span></div>
+          </div>
+          <div class="contact-box">
+            <div class="cb-title">Study team</div>
+            <div class="cb-person">
+              <div class="cb-av">DR</div>
+              <div><div class="cb-name">Dr. Maria Rodriguez</div><div class="cb-role">Principal Investigator</div></div>
+            </div>
+            <div class="cb-person">
+              <div class="cb-av">JL</div>
+              <div><div class="cb-name">James Liu</div><div class="cb-role">Study Coordinator</div></div>
+            </div>
+            <div class="cb-btns">
+              <button class="cb-btn">📞 Call</button>
+              <button class="cb-btn">✉ Email</button>
+              <button class="cb-btn">💬 Message</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- UPLOAD TRIAL MODAL -->
+<div class="modal-overlay" id="uploadModal" onclick="if(event.target===this)closeUploadModal()">
+  <div class="modal-box">
+    <div id="uploadForm">
+      <div class="modal-title">Upload a clinical trial</div>
+      <div class="modal-sub">Submit a new trial to be listed in ThriverDriver's Find Trials directory and on the trial map.</div>
+      <div class="modal-field">
+        <label class="modal-label">Trial title</label>
+        <input class="modal-input" id="up-title" placeholder="e.g. Anti-CD20 combination therapy for relapsed DLBCL">
+      </div>
+      <div class="modal-row">
+        <div class="modal-field">
+          <label class="modal-label">NCT number</label>
+          <input class="modal-input" id="up-nct" placeholder="NCT01234567">
+        </div>
+        <div class="modal-field">
+          <label class="modal-label">Phase</label>
+          <select class="modal-select" id="up-phase">
+            <option>Phase I</option><option>Phase I/II</option><option selected>Phase II</option><option>Phase III</option><option>Phase IV</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Sponsor</label>
+        <input class="modal-input" id="up-sponsor" placeholder="e.g. Genentech">
+      </div>
+      <div class="modal-row">
+        <div class="modal-field">
+          <label class="modal-label">Site / institution</label>
+          <input class="modal-input" id="up-site" placeholder="e.g. Memorial Cancer Center">
+        </div>
+        <div class="modal-field">
+          <label class="modal-label">City</label>
+          <input class="modal-input" id="up-city" placeholder="e.g. Philadelphia">
+        </div>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">State</label>
+        <select class="modal-select" id="up-state"></select>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Conditions (comma separated)</label>
+        <input class="modal-input" id="up-conditions" placeholder="e.g. DLBCL, B-cell lymphoma">
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Inclusion criteria (one per line)</label>
+        <textarea class="modal-textarea" id="up-inclusion" placeholder="Age 18 or older&#10;ECOG performance status 0–2"></textarea>
+      </div>
+      <div class="modal-field">
+        <label class="modal-label">Exclusion criteria (one per line)</label>
+        <textarea class="modal-textarea" id="up-exclusion" placeholder="Pregnant or breastfeeding&#10;Active uncontrolled infection"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn outline" onclick="closeUploadModal()">Cancel</button>
+        <button class="modal-btn primary" onclick="submitTrial()">Submit trial</button>
+      </div>
+    </div>
+    <div class="modal-success" id="uploadSuccess">
+      <div class="modal-success-icon">✓</div>
+      <div class="modal-title" style="text-align:center">Trial submitted</div>
+      <div class="modal-sub" style="text-align:center">Your trial is now listed in Find Trials and on the trial map.</div>
+      <button class="modal-btn primary" onclick="closeUploadModal()">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const US_STATES = {AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',DC:'District of Columbia'};
+const CUSTOM_TRIALS_KEY = 'thriverdriver_customTrials';
+
+function populateStateSelect(){
+  const sel = document.getElementById('up-state');
+  if(sel.options.length) return;
+  sel.innerHTML = Object.entries(US_STATES).map(([code,name]) => `<option value="${code.toLowerCase()}">${name}</option>`).join('');
+}
+
+function openUploadModal(){
+  populateStateSelect();
+  document.getElementById('uploadForm').style.display = 'block';
+  document.getElementById('uploadSuccess').classList.remove('show');
+  document.getElementById('uploadModal').classList.add('show');
+}
+function closeUploadModal(){ document.getElementById('uploadModal').classList.remove('show'); }
+
+function submitTrial(){
+  const title = document.getElementById('up-title').value.trim();
+  const nct = document.getElementById('up-nct').value.trim();
+  const site = document.getElementById('up-site').value.trim();
+  if(!title || !nct || !site){ alert('Please fill in at least the trial title, NCT number, and site.'); return; }
+  const trial = {
+    nct: nct.toUpperCase(),
+    title,
+    sponsor: document.getElementById('up-sponsor').value.trim() || 'Not disclosed',
+    site,
+    city: document.getElementById('up-city').value.trim() || 'Not specified',
+    state: document.getElementById('up-state').value || 'pa',
+    phase: document.getElementById('up-phase').value,
+    status: 'recruiting',
+    spots: 5,
+    conditions: document.getElementById('up-conditions').value.split(',').map(s => s.trim()).filter(Boolean),
+    inclusion: document.getElementById('up-inclusion').value.split('\n').map(s => s.trim()).filter(Boolean),
+    exclusion: document.getElementById('up-exclusion').value.split('\n').map(s => s.trim()).filter(Boolean),
+    submittedAt: new Date().toISOString()
+  };
+  const existing = JSON.parse(localStorage.getItem(CUSTOM_TRIALS_KEY) || '[]');
+  existing.push(trial);
+  localStorage.setItem(CUSTOM_TRIALS_KEY, JSON.stringify(existing));
+  addTrialToSidebar(trial);
+  document.getElementById('uploadForm').style.display = 'none';
+  document.getElementById('uploadSuccess').classList.add('show');
+}
+
+function addTrialToSidebar(trial){
+  const list = document.getElementById('sbList');
+  const el = document.createElement('div');
+  el.className = 'ti';
+  el.innerHTML = `
+    <div class="ti-dot blue"></div>
+    <span class="ti-badge screening">● Submitted by you</span>
+    <div class="ti-name">${trial.title}</div>
+    <div class="ti-site">${trial.site} · ${trial.city}</div>
+    <div class="ti-prog-row">
+      <div class="ti-track"><div class="ti-fill blue" style="width:100%"></div></div>
+      <span class="ti-pct">Listed</span>
+    </div>`;
+  list.prepend(el);
+}
+
+(function initUploadedTrials(){
+  const existing = JSON.parse(localStorage.getItem(CUSTOM_TRIALS_KEY) || '[]');
+  existing.forEach(addTrialToSidebar);
+})();
+</script>
+</body>
+</html>
